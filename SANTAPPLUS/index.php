@@ -77,11 +77,7 @@ try {
             foods.*,
             restaurants.name AS restaurant_name,
             restaurants.address AS restaurant_address,
-            restaurants.image AS restaurant_image,
-            restaurants.logo AS restaurant_logo,
-            categories.name AS category_name,
-            (SELECT COALESCE(AVG(rating), 0) FROM ratings WHERE restaurant_id = restaurants.id) AS avg_rating,
-            (SELECT COUNT(*) FROM ratings WHERE restaurant_id = restaurants.id) AS rating_count
+            categories.name AS category_name
 
         FROM foods
 
@@ -232,7 +228,7 @@ try {
 
             padding: 0 !important;
 
-            color: #420b1b !important;
+            color: #173f35 !important;
 
             text-decoration: none;
 
@@ -245,7 +241,7 @@ try {
 
 
         .notification-link:hover {
-            background: #fcecee;
+            background: #f0f4eb;
         }
 
 
@@ -267,9 +263,9 @@ try {
 
             border-radius: 999px;
 
-            background: #e76f8a;
+            background: #c8e86b;
 
-            color: #ffffff;
+            color: #173f35;
 
             border: 2px solid #ffffff;
 
@@ -336,8 +332,7 @@ try {
             class="brand"
         >
 
-            <img src="<?= e(getBrandLogo()); ?>" alt="SANTAP+ Logo" class="brand-img" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'">
-            <span class="brand-mark" style="display:none;">
+            <span class="brand-mark">
                 S+
             </span>
 
@@ -651,15 +646,28 @@ try {
 
 
                 <div class="food-preview">
-                    <img
-                        src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=160&auto=format&fit=crop&q=80"
-                        alt="Makanan Surplus"
-                        class="food-preview-img"
-                    >
-                    <div>
-                        <span>Makanan surplus segar</span>
-                        <strong>Siap diselamatkan!</strong>
+
+
+                    <div class="food-icon">
+
+                        <i class="bi bi-basket2-fill"></i>
+
                     </div>
+
+
+                    <div>
+
+                        <span>
+                            Makanan surplus
+                        </span>
+
+                        <strong>
+                            Siap diselamatkan!
+                        </strong>
+
+                    </div>
+
+
                 </div>
 
 
@@ -887,18 +895,40 @@ try {
                     <article class="food-card">
 
 
-                        <div class="food-image food-blend">
-                            <?php
-                                $foodImg = getFoodImage($food["category_name"] ?? '', $food["name"] ?? '', $food["image"] ?? null);
-                                $building = getRestaurantBuilding($food["restaurant_image"] ?? null);
-                                $logo = getRestaurantLogo($food["restaurant_logo"] ?? null, $food["restaurant_name"] ?? "Resto");
-                            ?>
-                            <img class="blend-building" src="<?= e($building); ?>" alt="Bangunan restoran" loading="lazy">
-                            <img class="blend-food" src="<?= e($foodImg); ?>" alt="<?= e($food["name"]); ?>" loading="lazy">
-                            <img class="blend-logo" src="<?= e($logo); ?>" alt="Logo restoran">
-                            <span class="food-badge <?= $food["method"] === "free" ? "food-badge-free" : "food-badge-paid" ?>">
-                                <?= $food["method"] === "free" ? "GRATIS" : "RESCUE PRICE"; ?>
+                        <div class="food-image">
+
+
+                            <?php if (!empty($food["image"])): ?>
+
+
+                                <img
+                                    src="<?= e($food["image"]); ?>"
+                                    alt="<?= e($food["name"]); ?>"
+                                >
+
+
+                            <?php else: ?>
+
+
+                                <div class="image-placeholder">
+
+                                    <i class="bi bi-basket2"></i>
+
+                                </div>
+
+
+                            <?php endif; ?>
+
+
+                            <span class="food-badge">
+
+                                <?= $food["method"] === "free"
+                                    ? "GRATIS"
+                                    : "RESCUE PRICE"; ?>
+
                             </span>
+
+
                         </div>
 
 
@@ -926,10 +956,14 @@ try {
 
 
                             <p class="restaurant-name">
+
                                 <i class="bi bi-shop"></i>
-                                <?= e($food["restaurant_name"]); ?>
+
+                                <?= e(
+                                    $food["restaurant_name"]
+                                ); ?>
+
                             </p>
-                            <?= starsHtml($food["avg_rating"] ?? 0, (int) ($food["rating_count"] ?? 0)); ?>
 
 
                             <p class="food-location">

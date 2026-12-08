@@ -6,11 +6,40 @@ require_once "../config/database.php";
 require_once "../config/auth.php";
 require_once "../config/csrf.php";
 
-$restaurant = requireApprovedRestaurant($pdo);
+roleRequired("restaurant");
+
 $userId = $_SESSION["user"]["id"];
 
 $success = $_GET["success"] ?? "";
 $error = $_GET["error"] ?? "";
+
+
+// =========================
+// DATA RESTORAN
+// =========================
+
+try {
+
+    $stmt = $pdo->prepare(
+        "SELECT *
+         FROM restaurants
+         WHERE user_id = ?
+         LIMIT 1"
+    );
+
+    $stmt->execute([$userId]);
+
+    $restaurant = $stmt->fetch();
+
+    if (!$restaurant) {
+        die("Data restoran tidak ditemukan.");
+    }
+
+} catch (PDOException $e) {
+
+    die("Terjadi kesalahan database.");
+
+}
 
 
 // =========================
@@ -214,399 +243,1227 @@ function foodStatusClass($status)
 
 <!DOCTYPE html>
 <html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Restoran | SANTAP+</title>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="../assets/css/style.css">
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>
+        Dashboard Restoran | SANTAP+
+    </title>
+
 
     <style>
-        .resto-banner {
-            background: linear-gradient(135deg, #200510 0%, #420b1b 50%, #63122c 100%);
-            border-radius: 28px;
-            padding: 40px 48px;
-            color: #fff;
-            position: relative;
-            overflow: hidden;
-            box-shadow: 0 16px 40px rgba(66, 11, 27, 0.22);
-            margin-bottom: 36px;
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 24px;
+
+        * {
+            box-sizing: border-box;
         }
-        .resto-banner::after {
-            content: "";
-            position: absolute;
-            right: -60px;
-            top: -60px;
-            width: 320px;
-            height: 320px;
-            border-radius: 50%;
-            background: radial-gradient(circle, rgba(231,111,138,0.22), transparent 70%);
-            pointer-events: none;
-        }
-        .resto-banner h1 {
-            color: #fff;
-            font-size: clamp(26px, 3.2vw, 36px);
-            margin-bottom: 8px;
-        }
-        .resto-banner p {
-            color: rgba(255, 255, 255, 0.82);
-            font-size: 15.5px;
+
+
+        body {
+
             margin: 0;
-            line-height: 1.6;
+
+            font-family:
+                Arial,
+                sans-serif;
+
+            background: #f5f7f3;
+
+            color: #222;
+
         }
-        .status-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 8px 18px;
-            border-radius: 999px;
-            background: rgba(25, 107, 52, 0.25);
-            color: #8ce3a8;
-            border: 1px solid rgba(140, 227, 168, 0.35);
-            font-size: 13px;
-            font-weight: 700;
-        }
-        .stats-grid-6 {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 18px;
-            margin-bottom: 36px;
-        }
-        .resto-stat-card {
-            background: #fff;
-            border: 1.5px solid var(--line);
-            border-radius: 20px;
-            padding: 22px 24px;
-            box-shadow: 0 4px 14px rgba(66, 11, 27, 0.04);
-            transition: transform 0.2s, box-shadow 0.2s;
-        }
-        .resto-stat-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 10px 24px rgba(66, 11, 27, 0.09);
-        }
-        .resto-stat-card span {
-            display: block;
-            font-size: 12.5px;
-            font-weight: 700;
-            color: var(--muted);
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            margin-bottom: 6px;
-        }
-        .resto-stat-card strong {
-            font: 800 28px/1.1 var(--font-display);
-            color: var(--wine-950);
-        }
-        .card-table-wrap {
-            background: #fff;
-            border: 1.5px solid var(--line);
-            border-radius: 24px;
-            box-shadow: 0 6px 20px rgba(66, 11, 27, 0.05);
-            overflow: hidden;
-            margin-bottom: 40px;
-        }
-        .card-table-header {
-            padding: 24px 30px;
-            border-bottom: 1.5px solid var(--line);
+
+
+        .navbar {
+
+            background: #173f35;
+
+            color: white;
+
+            padding:
+                18px 6%;
+
             display: flex;
-            justify-content: space-between;
+
+            justify-content:
+                space-between;
+
             align-items: center;
-            flex-wrap: wrap;
-            gap: 16px;
+
         }
-        .card-table-header h2 {
-            margin: 0;
-            font-size: 22px;
-            color: var(--wine-950);
+
+
+        .logo {
+
+            font-size: 24px;
+
+            font-weight: bold;
+
         }
-        .table-responsive {
-            overflow-x: auto;
-        }
-        .styled-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 14.5px;
-        }
-        .styled-table th {
-            background: var(--wine-100);
-            color: var(--wine-950);
-            font: 700 12px var(--font);
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            padding: 16px 22px;
-            text-align: left;
-            border-bottom: 1.5px solid var(--line);
-        }
-        .styled-table td {
-            padding: 18px 22px;
-            border-bottom: 1px solid var(--line);
-            vertical-align: middle;
-            color: var(--text);
-        }
-        .styled-table tbody tr:hover td {
-            background: var(--wine-50);
-        }
-        .food-item-cell {
+
+
+        .navbar-links {
+
             display: flex;
+
             align-items: center;
-            gap: 14px;
+
+            gap: 20px;
+
         }
-        .food-item-thumb {
-            width: 52px;
-            height: 52px;
-            border-radius: 12px;
-            object-fit: cover;
-            border: 1px solid var(--line);
-            flex-shrink: 0;
-        }
-        .action-links {
-            display: flex;
-            gap: 8px;
-            align-items: center;
-        }
-        .action-btn {
-            padding: 7px 14px;
-            border-radius: 999px;
-            font-size: 12.5px;
-            font-weight: 700;
+
+
+        .navbar a {
+
+            color: white;
+
             text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            transition: all 0.18s;
-            border: none;
-            cursor: pointer;
+
         }
-        .action-edit {
-            background: var(--wine-100);
-            color: var(--wine-800);
-            border: 1px solid var(--wine-200);
+
+
+        .container {
+
+            width: 90%;
+
+            max-width: 1200px;
+
+            margin: 35px auto;
+
         }
-        .action-edit:hover {
-            background: var(--wine-800);
-            color: #fff;
+
+
+        .welcome {
+
+            margin-bottom: 25px;
+
         }
-        .action-close {
-            background: #fff;
-            color: var(--danger);
-            border: 1px solid var(--danger-line);
+
+
+        .welcome h1 {
+
+            margin: 0 0 8px;
+
+            color: #173f35;
+
         }
-        .action-close:hover {
-            background: var(--danger);
-            color: #fff;
+
+
+        .welcome p {
+
+            margin: 0;
+
+            color: #666;
+
         }
-        .action-open {
-            background: var(--ok-bg);
-            color: var(--ok);
-            border: 1px solid var(--ok-line);
-        }
-        .action-open:hover {
-            background: var(--ok);
-            color: #fff;
-        }
-        .status-badge {
-            display: inline-flex;
-            padding: 5px 12px;
+
+
+        .restaurant-status {
+
+            display: inline-block;
+
+            margin-top: 12px;
+
+            padding:
+                7px 12px;
+
             border-radius: 999px;
-            font-size: 11.5px;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
+
+            background: #e7f5e9;
+
+            color: #26733a;
+
+            font-size: 13px;
+
+            font-weight: bold;
+
         }
-        .badge-active { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-line); }
-        .badge-sold_out { background: var(--wine-100); color: var(--muted); border: 1px solid var(--wine-200); }
-        .badge-expired { background: #f0f0f0; color: #888; border: 1px solid #ddd; }
-        .badge-closed { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger-line); }
+
+
+        .alert {
+
+            padding:
+                14px 18px;
+
+            border-radius: 12px;
+
+            margin-bottom: 20px;
+
+            font-size: 14px;
+
+            font-weight: 600;
+
+        }
+
+
+        .alert.success {
+
+            background: #e7f5e9;
+
+            color: #26733a;
+
+        }
+
+
+        .alert.error {
+
+            background: #fdeaea;
+
+            color: #a12c2c;
+
+        }
+
+
+        .stats {
+
+            display: grid;
+
+            grid-template-columns:
+                repeat(4, 1fr);
+
+            gap: 18px;
+
+            margin-bottom: 25px;
+
+        }
+
+
+        .stat-card {
+
+            background: white;
+
+            padding: 22px;
+
+            border-radius: 18px;
+
+            box-shadow:
+                0 8px 25px
+                rgba(0,0,0,.05);
+
+        }
+
+
+        .stat-label {
+
+            color: #777;
+
+            font-size: 14px;
+
+            margin-bottom: 10px;
+
+        }
+
+
+        .stat-value {
+
+            color: #173f35;
+
+            font-size: 28px;
+
+            font-weight: bold;
+
+        }
+
+
+        .stock-strip {
+
+            background: #173f35;
+
+            color: white;
+
+            padding: 20px 24px;
+
+            border-radius: 18px;
+
+            margin-bottom: 25px;
+
+            display: flex;
+
+            justify-content:
+                space-between;
+
+            align-items: center;
+
+            gap: 20px;
+
+        }
+
+
+        .stock-strip strong {
+
+            font-size: 20px;
+
+        }
+
+
+        .stock-strip span {
+
+            color: #dcebd8;
+
+            font-size: 14px;
+
+        }
+
+
+        .section {
+
+            background: white;
+
+            border-radius: 18px;
+
+            padding: 25px;
+
+            box-shadow:
+                0 8px 25px
+                rgba(0,0,0,.05);
+
+            margin-bottom: 25px;
+
+        }
+
+
+        .section-header {
+
+            display: flex;
+
+            justify-content:
+                space-between;
+
+            align-items: center;
+
+            margin-bottom: 20px;
+
+        }
+
+
+        .section-header h2 {
+
+            margin: 0;
+
+            color: #173f35;
+
+        }
+
+
+        .btn-add {
+
+            background: #173f35;
+
+            color: white;
+
+            text-decoration: none;
+
+            padding:
+                11px 16px;
+
+            border-radius: 10px;
+
+            font-weight: bold;
+
+        }
+
+
+        .table-wrapper {
+
+            overflow-x: auto;
+
+        }
+
+
+        table {
+
+            width: 100%;
+
+            border-collapse:
+                collapse;
+
+            min-width: 850px;
+
+        }
+
+
+        th {
+
+            text-align: left;
+
+            padding: 14px 10px;
+
+            border-bottom:
+                2px solid #eee;
+
+            color: #666;
+
+            font-size: 13px;
+
+        }
+
+
+        td {
+
+            padding: 16px 10px;
+
+            border-bottom:
+                1px solid #eee;
+
+            vertical-align: middle;
+
+        }
+
+
+        .food-name {
+
+            font-weight: bold;
+
+            color: #173f35;
+
+        }
+
+
+        .food-category {
+
+            font-size: 12px;
+
+            color: #888;
+
+            margin-top: 4px;
+
+        }
+
+
+        .price {
+
+            font-weight: bold;
+
+        }
+
+
+        .stock-number {
+
+            font-weight: bold;
+
+        }
+
+
+        .status {
+
+            display: inline-block;
+
+            padding:
+                6px 10px;
+
+            border-radius: 999px;
+
+            font-size: 12px;
+
+            font-weight: bold;
+
+        }
+
+
+        .status-active {
+
+            background: #e7f5e9;
+
+            color: #26733a;
+
+        }
+
+
+        .status-soldout {
+
+            background: #fff3dc;
+
+            color: #946200;
+
+        }
+
+
+        .status-expired {
+
+            background: #f1f1f1;
+
+            color: #777;
+
+        }
+
+
+        .status-closed {
+
+            background: #fdeaea;
+
+            color: #a12c2c;
+
+        }
+
+
+        .food-actions {
+
+            display: flex;
+
+            gap: 8px;
+
+            align-items: center;
+
+            flex-wrap: wrap;
+
+        }
+
+
+        .food-actions form {
+
+            margin: 0;
+
+        }
+
+
+        .food-actions a,
+        .food-actions button {
+
+            font-family: inherit;
+
+            font-size: 13px;
+
+            padding:
+                8px 11px;
+
+            border-radius: 8px;
+
+            border: 1px solid #ddd;
+
+            background: white;
+
+            color: #173f35;
+
+            text-decoration: none;
+
+            cursor: pointer;
+
+        }
+
+
+        .food-actions button {
+
+            background: #173f35;
+
+            color: white;
+
+            border-color:
+                #173f35;
+
+        }
+
+
+        .food-actions button:hover,
+        .food-actions a:hover {
+
+            opacity: .8;
+
+        }
+
+
+        .empty {
+
+            text-align: center;
+
+            padding: 40px 20px;
+
+            color: #777;
+
+        }
+
+
+        .revenue-card {
+
+            background: white;
+
+            border-radius: 18px;
+
+            padding: 25px;
+
+            box-shadow:
+                0 8px 25px
+                rgba(0,0,0,.05);
+
+        }
+
+
+        .revenue-label {
+
+            color: #777;
+
+            font-size: 14px;
+
+            margin-bottom: 8px;
+
+        }
+
+
+        .revenue-value {
+
+            font-size: 30px;
+
+            font-weight: bold;
+
+            color: #173f35;
+
+        }
+
+
+        @media (max-width: 900px) {
+
+            .stats {
+
+                grid-template-columns:
+                    repeat(2, 1fr);
+
+            }
+
+        }
+
+
+        @media (max-width: 600px) {
+
+            .navbar {
+
+                padding:
+                    16px 5%;
+
+            }
+
+            .navbar-links {
+
+                gap: 10px;
+
+                font-size: 14px;
+
+            }
+
+            .container {
+
+                width: 92%;
+
+            }
+
+            .stats {
+
+                grid-template-columns:
+                    1fr;
+
+            }
+
+            .stock-strip {
+
+                flex-direction:
+                    column;
+
+                align-items:
+                    flex-start;
+
+            }
+
+            .section {
+
+                padding: 18px;
+
+            }
+
+        }
+
     </style>
+
 </head>
+
+
 <body>
 
-<header class="site-header">
-    <div class="container nav-wrap">
-        <a href="dashboard.php" class="brand">
-            <img src="<?= e(getBrandLogo()); ?>" alt="SANTAP+ Logo" class="brand-img" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'">
-            <span class="brand-mark" style="display:none;">S+</span>
-            <span>SANTAP<span class="brand-plus">+</span></span>
+
+<nav class="navbar">
+
+    <div class="logo">
+        SANTAP+
+    </div>
+
+
+    <div class="navbar-links">
+
+        <a href="dashboard.php">
+            Beranda
         </a>
 
-        <button class="menu-toggle" id="menuToggle" aria-label="Menu">☰</button>
-        <nav class="main-nav" id="mainNav">
-            <a href="dashboard.php" class="filter-chip active"><i class="bi bi-speedometer2"></i> Dashboard</a>
-            <a href="food_create.php"><i class="bi bi-plus-circle"></i> Tambah Makanan</a>
-            <a href="pickup_history.php"><i class="bi bi-clock-history"></i> Riwayat Pickup</a>
-            <a href="profile.php"><i class="bi bi-shop"></i> Profil Restoran</a>
-            <a href="../auth/logout.php" class="nav-login"><i class="bi bi-box-arrow-right"></i> Logout</a>
-        </nav>
+        <a href="../auth/logout.php">
+            Logout
+        </a>
+
     </div>
-</header>
 
-<main class="container" style="padding-top: 36px; padding-bottom: 80px;">
+</nav>
 
-    <!-- Alert status -->
+
+<main class="container">
+
+
+    <!-- =========================
+         PESAN
+    ========================== -->
+
     <?php if ($success === "food_closed"): ?>
-        <div class="alert badge-ok" style="padding: 14px 18px; border-radius: 14px; margin-bottom: 24px; display:flex; gap:10px; align-items:center;">
-            <i class="bi bi-check-circle-fill"></i> Makanan berhasil ditutup.
+
+        <div class="alert success">
+
+            Makanan berhasil ditutup.
+
         </div>
+
     <?php elseif ($success === "food_reopened"): ?>
-        <div class="alert badge-ok" style="padding: 14px 18px; border-radius: 14px; margin-bottom: 24px; display:flex; gap:10px; align-items:center;">
-            <i class="bi bi-check-circle-fill"></i> Makanan berhasil dibuka kembali.
+
+        <div class="alert success">
+
+            Makanan berhasil dibuka kembali.
+
         </div>
+
     <?php elseif ($error !== ""): ?>
-        <div class="alert badge-danger" style="padding: 14px 18px; border-radius: 14px; margin-bottom: 24px; display:flex; gap:10px; align-items:center;">
-            <i class="bi bi-exclamation-triangle-fill"></i> <?= e($error); ?>
+
+        <div class="alert error">
+
+            <?= e($error); ?>
+
         </div>
+
     <?php endif; ?>
 
-    <!-- Banner -->
-    <div class="resto-banner">
-        <div>
-            <span class="status-pill"><i class="bi bi-patch-check-fill"></i> Restoran Terverifikasi</span>
-            <h1 style="margin-top: 12px;">Halo, <?= e($restaurant["name"]); ?>!</h1>
-            <p>Kelola menu makanan surplus Anda dan verifikasi pengambilan pesanan konsumen dengan mudah.</p>
-        </div>
-        <div>
-            <a href="food_create.php" class="btn btn-primary" style="background: linear-gradient(135deg, var(--rose) 0%, #f2ba7c 100%); color: var(--wine-950); box-shadow: 0 8px 24px rgba(0,0,0,0.25);">
-                <i class="bi bi-plus-lg"></i> Tambah Makanan Surplus
-            </a>
-        </div>
+
+    <!-- =========================
+         WELCOME
+    ========================== -->
+
+    <div class="welcome">
+
+        <h1>
+
+            Halo,
+            <?= e($restaurant["name"]); ?> 👋
+
+        </h1>
+
+
+        <p>
+
+            Kelola makanan surplus
+            dan pantau aktivitas restoran kamu.
+
+        </p>
+
+
+        <span class="restaurant-status">
+
+            ● Restoran Disetujui
+
+        </span>
+
     </div>
 
-    <!-- Statistik cards -->
-    <div class="stats-grid-6">
-        <div class="resto-stat-card">
-            <span>Total Menu Makanan</span>
-            <strong><?= $totalFoods; ?></strong>
-        </div>
-        <div class="resto-stat-card">
-            <span>Menu Aktif Hari Ini</span>
-            <strong style="color: var(--ok);"><?= $activeFoods; ?></strong>
-        </div>
-        <div class="resto-stat-card">
-            <span>Stok Tersedia</span>
-            <strong><?= $activeStock; ?> Porsi</strong>
-        </div>
-        <div class="resto-stat-card">
-            <span>Total Reservasi</span>
-            <strong><?= $totalReservations; ?></strong>
-        </div>
-        <div class="resto-stat-card">
-            <span>Porsi Diselamatkan</span>
-            <strong style="color: var(--wine-700);"><?= $rescuedPortions; ?></strong>
-        </div>
-        <div class="resto-stat-card">
-            <span>Pendapatan Pickup</span>
-            <strong style="color: var(--wine-950);">Rp <?= number_format($revenue, 0, ",", "."); ?></strong>
-        </div>
-    </div>
 
-    <!-- Table makanan saya -->
-    <div class="card-table-wrap">
-        <div class="card-table-header">
-            <div>
-                <h2>Daftar Makanan Surplus Saya</h2>
-                <small style="color: var(--muted);">Daftar makanan surplus yang telah Anda daftarkan</small>
+    <!-- =========================
+         STATISTIK
+    ========================== -->
+
+    <section class="stats">
+
+
+        <div class="stat-card">
+
+            <div class="stat-label">
+                Total makanan
             </div>
-            <a href="food_create.php" class="btn btn-outline" style="padding: 9px 20px; font-size: 13.5px;">
-                <i class="bi bi-plus-circle"></i> Tambah Menu Baru
-            </a>
+
+            <div class="stat-value">
+                <?= $totalFoods; ?>
+            </div>
+
         </div>
 
-        <?php if (!empty($foods)): ?>
-            <div class="table-responsive">
-                <table class="styled-table">
+
+        <div class="stat-card">
+
+            <div class="stat-label">
+                Makanan aktif
+            </div>
+
+            <div class="stat-value">
+                <?= $activeFoods; ?>
+            </div>
+
+        </div>
+
+
+        <div class="stat-card">
+
+            <div class="stat-label">
+                Total reservasi
+            </div>
+
+            <div class="stat-value">
+                <?= $totalReservations; ?>
+            </div>
+
+        </div>
+
+
+        <div class="stat-card">
+
+            <div class="stat-label">
+                Porsi terselamatkan
+            </div>
+
+            <div class="stat-value">
+                <?= $rescuedPortions; ?>
+            </div>
+
+        </div>
+
+
+    </section>
+
+
+    <!-- =========================
+         STOCK
+    ========================== -->
+
+    <div class="stock-strip">
+
+        <div>
+
+            <strong>
+                <?= $activeStock; ?>
+                porsi tersedia
+            </strong>
+
+            <br>
+
+            <span>
+                Total stok makanan aktif
+                yang masih dapat diselamatkan.
+            </span>
+
+        </div>
+
+
+        <div>
+
+            <span>
+                Total pendapatan pickup:
+            </span>
+
+            <br>
+
+            <strong>
+                Rp <?= number_format(
+                    $revenue,
+                    0,
+                    ",",
+                    "."
+                ); ?>
+            </strong>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================
+         MAKANAN
+    ========================== -->
+
+    <section class="section">
+
+
+        <div class="section-header">
+
+            <h2>
+                Makanan Saya
+            </h2>
+
+
+            <a
+                href="food_create.php"
+                class="btn-add"
+            >
+                + Tambah Makanan
+            </a>
+
+        </div>
+
+
+        <?php if (empty($foods)): ?>
+
+            <div class="empty">
+
+                Belum ada makanan yang
+                ditambahkan.
+
+                <br><br>
+
+                <a href="food_create.php">
+                    Tambahkan makanan pertama
+                </a>
+
+            </div>
+
+        <?php else: ?>
+
+
+            <div class="table-wrapper">
+
+                <table>
+
                     <thead>
+
                         <tr>
-                            <th>Menu Makanan</th>
-                            <th>Harga</th>
-                            <th>Stok Sisa</th>
-                            <th>Batas Pickup</th>
-                            <th>Status</th>
-                            <th>Aksi</th>
+
+                            <th>
+                                Makanan
+                            </th>
+
+                            <th>
+                                Harga
+                            </th>
+
+                            <th>
+                                Stok
+                            </th>
+
+                            <th>
+                                Pickup
+                            </th>
+
+                            <th>
+                                Status
+                            </th>
+
+                            <th>
+                                Aksi
+                            </th>
+
                         </tr>
+
                     </thead>
+
+
                     <tbody>
-                        <?php foreach ($foods as $food): ?>
+
+
+                        <?php foreach (
+                            $foods
+                            as $food
+                        ): ?>
+
+
                             <?php
-                                $foodImg = getFoodImage($food["category_name"] ?? '', $food["name"] ?? '', $food["image"] ?? null);
-                                $quantity = (int) $food["quantity"];
-                                $available = (int) $food["available_quantity"];
+
+                            $quantity =
+                                (int) $food["quantity"];
+
+                            $available =
+                                (int) $food["available_quantity"];
+
+                            $used =
+                                $quantity - $available;
+
                             ?>
+
+
                             <tr>
+
+
+                                <!-- MAKANAN -->
+
                                 <td>
-                                    <div class="food-item-cell">
-                                        <img src="<?= e($foodImg); ?>" alt="<?= e($food["name"]); ?>" class="food-item-thumb" loading="lazy">
-                                        <div>
-                                            <strong style="color: var(--wine-950); display: block;"><?= e($food["name"]); ?></strong>
-                                            <small style="color: var(--muted); font-size: 12px;"><?= e($food["category_name"] ?? 'Tanpa Kategori'); ?></small>
-                                        </div>
+
+                                    <div class="food-name">
+
+                                        <?= e(
+                                            $food["name"]
+                                        ); ?>
+
                                     </div>
+
+
+                                    <div class="food-category">
+
+                                        <?= e(
+                                            $food["category_name"]
+                                            ?: "Tanpa kategori"
+                                        ); ?>
+
+                                    </div>
+
                                 </td>
+
+
+                                <!-- HARGA -->
+
                                 <td>
-                                    <?php if ($food["method"] === "free"): ?>
-                                        <span class="badge badge-ok">GRATIS</span>
+
+                                    <?php if (
+                                        $food["method"]
+                                        === "free"
+                                    ): ?>
+
+                                        <span class="price">
+                                            Gratis
+                                        </span>
+
                                     <?php else: ?>
-                                        <strong>Rp <?= number_format($food["rescue_price"], 0, ",", "."); ?></strong>
+
+                                        <span class="price">
+
+                                            Rp
+                                            <?= number_format(
+                                                $food["rescue_price"],
+                                                0,
+                                                ",",
+                                                "."
+                                            ); ?>
+
+                                        </span>
+
                                     <?php endif; ?>
+
                                 </td>
+
+
+                                <!-- STOK -->
+
                                 <td>
-                                    <strong><?= $available; ?></strong> <small style="color: var(--muted);">/ <?= $quantity; ?> porsi</small>
-                                </td>
-                                <td>
-                                    <i class="bi bi-clock"></i> <?= date("d M Y, H:i", strtotime($food["pickup_end"])); ?> WIB
-                                </td>
-                                <td>
-                                    <span class="status-badge badge-<?= e($food["status"]); ?>">
-                                        <?= foodStatusLabel($food["status"]); ?>
+
+                                    <span class="stock-number">
+
+                                        <?= $available; ?>
+
+                                        /
+
+                                        <?= $quantity; ?>
+
                                     </span>
+
+                                    <div class="food-category">
+
+                                        <?= $used; ?>
+                                        dipesan
+
+                                    </div>
+
                                 </td>
+
+
+                                <!-- PICKUP -->
+
                                 <td>
-                                    <div class="action-links">
-                                        <a href="food_create.php?edit=<?= $food["id"]; ?>" class="action-btn action-edit" title="Edit Makanan">
-                                            <i class="bi bi-pencil-square"></i> Edit
+
+                                    <?= date(
+                                        "d M Y",
+                                        strtotime(
+                                            $food["pickup_end"]
+                                        )
+                                    ); ?>
+
+                                    <br>
+
+                                    <span class="food-category">
+
+                                        sampai
+
+                                        <?= date(
+                                            "H:i",
+                                            strtotime(
+                                                $food["pickup_end"]
+                                            )
+                                        ); ?>
+
+                                    </span>
+
+                                </td>
+
+
+                                <!-- STATUS -->
+
+                                <td>
+
+                                    <span
+                                        class="status
+                                        <?= e(
+                                            foodStatusClass(
+                                                $food["status"]
+                                            )
+                                        ); ?>"
+                                    >
+
+                                        <?= e(
+                                            foodStatusLabel(
+                                                $food["status"]
+                                            )
+                                        ); ?>
+
+                                    </span>
+
+                                </td>
+
+
+                                <!-- AKSI -->
+
+                                <td>
+
+                                    <div class="food-actions">
+
+
+                                        <a
+                                            href="food_create.php?edit=<?= $food["id"]; ?>"
+                                        >
+                                            Edit
                                         </a>
 
-                                        <?php if ($food["status"] === "active"): ?>
-                                            <a href="food_action.php?action=close&id=<?= $food["id"]; ?>" class="action-btn action-close" onclick="return confirm('Tutup makanan ini sekarang?');" title="Tutup">
-                                                <i class="bi bi-x-circle"></i> Tutup
-                                            </a>
-                                        <?php elseif ($food["status"] === "closed"): ?>
-                                            <a href="food_action.php?action=reopen&id=<?= $food["id"]; ?>" class="action-btn action-open" onclick="return confirm('Buka kembali makanan ini?');" title="Buka">
-                                                <i class="bi bi-arrow-repeat"></i> Buka
-                                            </a>
+
+                                        <?php if (
+                                            $food["status"]
+                                            === "active"
+                                        ): ?>
+
+
+                                            <form
+                                                method="POST"
+                                                action="food_action.php"
+                                                onsubmit="return confirm('Tutup makanan ini?');"
+                                            >
+
+                                                <?= csrfField(); ?>
+
+
+                                                <input
+                                                    type="hidden"
+                                                    name="food_id"
+                                                    value="<?= $food["id"]; ?>"
+                                                >
+
+
+                                                <input
+                                                    type="hidden"
+                                                    name="action"
+                                                    value="close"
+                                                >
+
+
+                                                <button
+                                                    type="submit"
+                                                >
+                                                    Tutup
+                                                </button>
+
+                                            </form>
+
+
+                                        <?php elseif (
+                                            $food["status"]
+                                            === "closed"
+                                        ): ?>
+
+
+                                            <form
+                                                method="POST"
+                                                action="food_action.php"
+                                                onsubmit="return confirm('Buka kembali makanan ini?');"
+                                            >
+
+                                                <?= csrfField(); ?>
+
+
+                                                <input
+                                                    type="hidden"
+                                                    name="food_id"
+                                                    value="<?= $food["id"]; ?>"
+                                                >
+
+
+                                                <input
+                                                    type="hidden"
+                                                    name="action"
+                                                    value="reopen"
+                                                >
+
+
+                                                <button
+                                                    type="submit"
+                                                >
+                                                    Buka Kembali
+                                                </button>
+
+                                            </form>
+
+
                                         <?php endif; ?>
+
+
                                     </div>
+
                                 </td>
+
+
                             </tr>
+
+
                         <?php endforeach; ?>
+
+
                     </tbody>
+
                 </table>
+
             </div>
-        <?php else: ?>
-            <div style="padding: 60px 20px; text-align: center;">
-                <div style="font-size: 48px; color: var(--wine-700); margin-bottom: 14px;"><i class="bi bi-basket"></i></div>
-                <h3 style="color: var(--wine-950); margin-bottom: 8px;">Belum Ada Makanan Surplus</h3>
-                <p style="color: var(--muted); margin-bottom: 20px;">Mulai bagikan makanan surplus restoran Anda sekarang juga.</p>
-                <a href="food_create.php" class="btn btn-primary">+ Tambah Makanan Pertama</a>
-            </div>
+
+
         <?php endif; ?>
-    </div>
+
+
+    </section>
+
+
+    <!-- =========================
+         REVENUE
+    ========================== -->
+
+    <section class="revenue-card">
+
+        <div class="revenue-label">
+
+            Pendapatan dari makanan
+            yang sudah di-pickup
+
+        </div>
+
+
+        <div class="revenue-value">
+
+            Rp <?= number_format(
+                $revenue,
+                0,
+                ",",
+                "."
+            ); ?>
+
+        </div>
+
+    </section>
+
 
 </main>
 
-<footer class="footer">
-    <div class="container footer-bottom">
-        &copy; <?= date("Y"); ?> SANTAP+ — Mitra Restoran Food Rescue.
-    </div>
-<script src="../assets/js/app.js"></script>
+
 </body>
+
 </html>

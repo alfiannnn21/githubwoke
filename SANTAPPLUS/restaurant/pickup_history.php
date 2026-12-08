@@ -5,7 +5,8 @@ date_default_timezone_set("Asia/Jakarta");
 require_once "../config/database.php";
 require_once "../config/auth.php";
 
-$restaurant = requireApprovedRestaurant($pdo);
+roleRequired("restaurant");
+
 $userId = $_SESSION["user"]["id"];
 
 
@@ -34,6 +35,42 @@ if (
     )
 ) {
     $statusFilter = "";
+}
+
+
+// =========================
+// AMBIL RESTORAN
+// =========================
+
+try {
+
+    $stmt = $pdo->prepare(
+        "SELECT *
+         FROM restaurants
+         WHERE user_id = ?
+         LIMIT 1"
+    );
+
+    $stmt->execute([
+        $userId
+    ]);
+
+    $restaurant = $stmt->fetch();
+
+    if (!$restaurant) {
+
+        die(
+            "Data restoran tidak ditemukan."
+        );
+
+    }
+
+} catch (PDOException $e) {
+
+    die(
+        "Terjadi kesalahan database."
+    );
+
 }
 
 

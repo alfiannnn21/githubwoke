@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 date_default_timezone_set("Asia/Jakarta");
 
@@ -6,7 +6,8 @@ require_once "../config/database.php";
 require_once "../config/auth.php";
 require_once "../config/csrf.php";
 
-$restaurant = requireApprovedRestaurant($pdo);
+roleRequired("restaurant");
+
 $userId = $_SESSION["user"]["id"];
 $userName = $_SESSION["user"]["name"];
 
@@ -39,6 +40,29 @@ function statusLabel($status)
 
 
 try {
+
+    /* =========================
+       DATA RESTORAN
+    ========================= */
+
+    $stmt = $pdo->prepare(
+        "SELECT *
+         FROM restaurants
+         WHERE user_id = ?
+         LIMIT 1"
+    );
+
+    $stmt->execute([$userId]);
+
+    $restaurant = $stmt->fetch();
+
+
+    if (!$restaurant) {
+
+        die("Data restoran tidak ditemukan.");
+
+    }
+
 
     $restaurantId = $restaurant["id"];
 
@@ -363,10 +387,6 @@ try {
     </title>
 
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-
     <style>
 
         * {
@@ -377,11 +397,11 @@ try {
         body {
             margin: 0;
 
-            font-family: "DM Sans", system-ui, -apple-system, sans-serif;
+            font-family: Arial, sans-serif;
 
-            background: #faf4f6;
+            background: #f5f7f3;
 
-            color: #2a0813;
+            color: #222;
         }
 
 
@@ -390,7 +410,7 @@ try {
         ========================= */
 
         .navbar {
-            background: linear-gradient(135deg, #26040d 0%, #420b1b 70%, #540e23 100%);
+            background: #173f35;
 
             color: white;
 
@@ -401,33 +421,22 @@ try {
             justify-content: space-between;
 
             align-items: center;
-
-            box-shadow: 0 4px 20px rgba(38, 4, 13, 0.35);
         }
 
 
         .logo {
             font-size: 24px;
 
-            font-weight: 800;
-            font-family: "Plus Jakarta Sans", sans-serif;
-            letter-spacing: -.02em;
+            font-weight: bold;
         }
 
 
         .navbar a {
-            color: rgba(255, 255, 255, 0.85);
+            color: white;
 
             text-decoration: none;
 
             margin-left: 20px;
-            font-weight: 600;
-            transition: color .18s;
-        }
-
-        .navbar a:hover {
-            color: #fff;
-            text-decoration: underline;
         }
 
 
@@ -438,7 +447,7 @@ try {
         .container {
             width: 90%;
 
-            max-width: 720px;
+            max-width: 700px;
 
             margin: 50px auto;
         }
@@ -456,21 +465,16 @@ try {
 
 
         .header h1 {
-            color: #420b1b;
-            font-family: "Plus Jakarta Sans", sans-serif;
-            font-size: 30px;
-            font-weight: 800;
-            letter-spacing: -.02em;
+            color: #173f35;
 
             margin-bottom: 10px;
         }
 
 
         .header p {
-            color: #6e4d58;
+            color: #666;
 
             line-height: 1.6;
-            font-size: 15px;
         }
 
 
@@ -481,13 +485,13 @@ try {
         .card {
             background: white;
 
-            padding: 38px;
+            padding: 30px;
 
-            border-radius: 22px;
-            border: 1.5px solid #ecdce2;
+            border-radius: 20px;
 
             box-shadow:
-                0 10px 32px rgba(66, 11, 27, .08);
+                0 8px 30px
+                rgba(0,0,0,.07);
         }
 
 
@@ -500,70 +504,59 @@ try {
 
             margin-bottom: 8px;
 
-            font-weight: 700;
-            font-size: 14px;
+            font-weight: bold;
 
-            color: #420b1b;
+            color: #173f35;
         }
 
 
         input {
             width: 100%;
 
-            padding: 15px 18px;
+            padding: 15px;
 
-            border: 1.5px solid #ecdce2;
+            border: 1px solid #ddd;
 
-            border-radius: 12px;
+            border-radius: 10px;
 
             font-size: 16px;
-            font-family: inherit;
-            color: #2a0813;
-            background: #fff;
 
             outline: none;
 
             text-transform: uppercase;
-            transition: border-color .18s, box-shadow .18s;
         }
 
 
         input:focus {
-            border-color: #84183a;
-            box-shadow: 0 0 0 4px rgba(132, 24, 58, .15);
+            border-color: #173f35;
         }
 
 
         .button {
             width: 100%;
 
-            margin-top: 18px;
+            margin-top: 15px;
 
             padding: 14px;
 
             border: none;
 
-            border-radius: 999px;
+            border-radius: 10px;
 
-            background: linear-gradient(135deg, #420b1b 0%, #63122c 100%);
+            background: #173f35;
 
             color: white;
 
             font-size: 16px;
 
-            font-weight: 700;
-            font-family: inherit;
+            font-weight: bold;
 
             cursor: pointer;
-            box-shadow: 0 6px 18px rgba(66, 11, 27, .25);
-            transition: transform .18s ease, box-shadow .18s ease;
         }
 
 
         .button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 24px rgba(66, 11, 27, .35);
-            background: linear-gradient(135deg, #540e23 0%, #751534 100%);
+            opacity: .9;
         }
 
 
@@ -572,30 +565,27 @@ try {
         ========================= */
 
         .message {
-            padding: 15px 18px;
+            padding: 15px;
 
-            border-radius: 12px;
+            border-radius: 10px;
 
             margin-bottom: 20px;
 
             line-height: 1.5;
-            font-size: 14.5px;
         }
 
 
         .message.success {
-            background: #eaf7ee;
+            background: #e6f5e8;
 
-            color: #196b34;
-            border: 1px solid rgba(25, 107, 52, .2);
+            color: #236b31;
         }
 
 
         .message.error {
-            background: #fdebee;
+            background: #fdeaea;
 
-            color: #b21e35;
-            border: 1px solid rgba(178, 30, 53, .2);
+            color: #a12c2c;
         }
 
 
@@ -606,22 +596,18 @@ try {
         .result {
             margin-top: 25px;
 
-            padding: 24px;
+            padding: 20px;
 
-            background: #fbf0f3;
-            border: 1px solid #ecdce2;
+            background: #f7f8f5;
 
-            border-radius: 18px;
+            border-radius: 15px;
         }
 
 
         .result h2 {
             margin-top: 0;
 
-            color: #420b1b;
-            font-family: "Plus Jakarta Sans", sans-serif;
-            font-size: 20px;
-            font-weight: 800;
+            color: #173f35;
         }
 
 
@@ -632,9 +618,9 @@ try {
 
             gap: 20px;
 
-            padding: 14px 0;
+            padding: 12px 0;
 
-            border-bottom: 1px solid #ecdce2;
+            border-bottom: 1px solid #e5e5e5;
         }
 
 
@@ -644,16 +630,14 @@ try {
 
 
         .result-row span:first-child {
-            color: #6e4d58;
-            font-size: 14px;
+            color: #777;
         }
 
 
         .result-row strong {
             text-align: right;
 
-            color: #2a0813;
-            font-size: 15px;
+            color: #173f35;
         }
 
 
@@ -671,23 +655,15 @@ try {
         ========================= */
 
         .back {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
+            display: inline-block;
 
             margin-top: 20px;
 
-            color: #84183a;
+            color: #173f35;
 
-            font-weight: 700;
+            font-weight: bold;
 
             text-decoration: none;
-            transition: color .18s;
-        }
-
-        .back:hover {
-            color: #420b1b;
-            text-decoration: underline;
         }
 
 
@@ -729,8 +705,6 @@ try {
 
     </style>
 
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="../assets/css/style.css">
 </head>
 
 
@@ -862,7 +836,7 @@ try {
 
 
                     <div class="success-icon">
-                        âœ…
+                        ✅
                     </div>
 
 
@@ -981,7 +955,7 @@ try {
             class="back"
         >
 
-            â† Kembali ke Dashboard
+            ← Kembali ke Dashboard
 
         </a>
 
