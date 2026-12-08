@@ -1,4 +1,9 @@
 /*
 !/docs/
+!/SANTAPPLUS/
+!/SANTAPPLUS/**
 !/README.md
 !/.gitignore
+!/.github/
+!/.github/workflows/
+!/.github/workflows/pages.yml
