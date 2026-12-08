@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 date_default_timezone_set("Asia/Jakarta");
 
@@ -198,11 +198,11 @@ function notificationIcon($type)
         body {
             margin: 0;
 
-            background: #f7f8f5;
+            background: #faf4f6;
 
-            color: #173f35;
+            color: #2a0813;
 
-            font-family: "DM Sans", sans-serif;
+            font-family: "DM Sans", system-ui, -apple-system, sans-serif;
         }
 
 
@@ -221,7 +221,8 @@ function notificationIcon($type)
             background: white;
 
             border-bottom:
-                1px solid #e8ebe5;
+                1.5px solid #ecdce2;
+            box-shadow: 0 2px 10px rgba(66, 11, 27, 0.04);
         }
 
 
@@ -247,7 +248,7 @@ function notificationIcon($type)
 
             text-decoration: none;
 
-            color: #173f35;
+            color: #420b1b;
 
             font-family:
                 "Plus Jakarta Sans",
@@ -265,41 +266,43 @@ function notificationIcon($type)
 
             border-radius: 12px;
 
-            background: #173f35;
+            background: linear-gradient(135deg, #26040d 0%, #420b1b 100%);
 
-            color: #c8e86b;
+            color: #e76f8a;
 
             display: flex;
 
             align-items: center;
             justify-content: center;
 
-            font-size: 15px;
+            font-size: 16px;
+            font-weight: 800;
         }
 
 
         .brand-plus {
-            color: #8daf32;
+            color: #e76f8a;
         }
 
 
         .back-link {
-            color: #173f35;
+            color: #84183a;
 
             text-decoration: none;
 
-            font-weight: 600;
+            font-weight: 700;
 
             display: flex;
 
             align-items: center;
 
             gap: 7px;
+            transition: color .18s;
         }
 
-
         .back-link:hover {
-            opacity: .75;
+            color: #420b1b;
+            text-decoration: underline;
         }
 
 
@@ -332,7 +335,8 @@ function notificationIcon($type)
 
             letter-spacing: .12em;
 
-            color: #79913d;
+            color: #a7234d;
+            text-transform: uppercase;
 
             margin-bottom: 8px;
         }
@@ -346,13 +350,17 @@ function notificationIcon($type)
                 sans-serif;
 
             font-size: 34px;
+            font-weight: 800;
+            letter-spacing: -.025em;
+            color: #420b1b;
         }
 
 
         .description {
             margin: 8px 0 0;
 
-            color: #718079;
+            color: #6e4d58;
+            font-size: 15px;
         }
 
 
@@ -363,13 +371,13 @@ function notificationIcon($type)
         .read-button {
             border: none;
 
-            background: #173f35;
+            background: linear-gradient(135deg, #420b1b 0%, #63122c 100%);
 
             color: white;
 
-            padding: 12px 18px;
+            padding: 12px 20px;
 
-            border-radius: 12px;
+            border-radius: 999px;
 
             font-family: inherit;
 
@@ -377,14 +385,16 @@ function notificationIcon($type)
 
             cursor: pointer;
 
-            transition: .2s ease;
+            box-shadow: 0 4px 14px rgba(66, 11, 27, 0.2);
+            transition: transform .18s ease, box-shadow .18s ease;
         }
 
 
         .read-button:hover {
-            background: #245548;
+            background: linear-gradient(135deg, #540e23 0%, #751534 100%);
 
-            transform: translateY(-1px);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(66, 11, 27, 0.3);
         }
 
 
@@ -393,27 +403,30 @@ function notificationIcon($type)
         ========================= */
 
         .alert {
-            padding: 13px 16px;
+            padding: 14px 18px;
 
             border-radius: 12px;
 
-            margin-bottom: 18px;
+            margin-bottom: 20px;
 
             font-weight: 600;
+            font-size: 14.5px;
         }
 
 
         .alert-success {
-            background: #eaf5d0;
+            background: #eaf7ee;
 
-            color: #46631b;
+            color: #196b34;
+            border: 1px solid rgba(25, 107, 52, .2);
         }
 
 
         .alert-error {
-            background: #fde9e7;
+            background: #fdebee;
 
-            color: #a23a30;
+            color: #b21e35;
+            border: 1px solid rgba(178, 30, 53, .2);
         }
 
 
@@ -426,7 +439,7 @@ function notificationIcon($type)
 
             flex-direction: column;
 
-            gap: 12px;
+            gap: 14px;
         }
 
 
@@ -434,19 +447,20 @@ function notificationIcon($type)
             background: white;
 
             border:
-                1px solid #e7ebe4;
+                1.5px solid #ecdce2;
 
-            border-radius: 18px;
+            border-radius: 20px;
 
-            padding: 18px;
+            padding: 20px;
 
             display: flex;
 
             align-items: flex-start;
 
-            gap: 16px;
+            gap: 18px;
 
-            transition: .2s ease;
+            transition: transform .2s ease, box-shadow .2s ease;
+            box-shadow: 0 2px 8px rgba(66, 11, 27, 0.04);
         }
 
 
@@ -454,29 +468,31 @@ function notificationIcon($type)
             transform: translateY(-2px);
 
             box-shadow:
-                0 8px 25px
-                rgba(23, 63, 53, .06);
+                0 10px 28px
+                rgba(66, 11, 27, .09);
+            border-color: #f6dbe2;
         }
 
 
         .notification-icon {
-            width: 46px;
-            height: 46px;
+            width: 48px;
+            height: 48px;
 
-            flex: 0 0 46px;
+            flex: 0 0 48px;
 
-            border-radius: 14px;
+            border-radius: 16px;
 
-            background: #edf5d8;
+            background: #fbf0f3;
 
-            color: #527027;
+            color: #84183a;
+            border: 1px solid #ecdce2;
 
             display: flex;
 
             align-items: center;
             justify-content: center;
 
-            font-size: 20px;
+            font-size: 22px;
         }
 
 
@@ -486,33 +502,35 @@ function notificationIcon($type)
 
 
         .notification-title {
-            margin: 0 0 5px;
+            margin: 0 0 6px;
 
             font-family:
                 "Plus Jakarta Sans",
                 sans-serif;
 
-            font-size: 15px;
+            font-size: 16px;
+            font-weight: 800;
+            color: #420b1b;
         }
 
 
         .notification-message {
             margin: 0;
 
-            color: #66746e;
+            color: #6e4d58;
 
             line-height: 1.6;
 
-            font-size: 14px;
+            font-size: 14.5px;
         }
 
 
         .notification-date {
             margin-top: 8px;
 
-            color: #9aa39f;
+            color: #9c8089;
 
-            font-size: 12px;
+            font-size: 12.5px;
         }
 
 
@@ -524,40 +542,45 @@ function notificationIcon($type)
             background: white;
 
             border:
-                1px solid #e7ebe4;
+                1.5px dashed #ecdce2;
 
-            border-radius: 20px;
+            border-radius: 22px;
 
-            padding: 60px 25px;
+            padding: 64px 25px;
 
             text-align: center;
         }
 
 
         .empty-icon {
-            width: 70px;
-            height: 70px;
+            width: 72px;
+            height: 72px;
 
             margin:
                 auto auto 18px;
 
             border-radius: 20px;
 
-            background: #edf5d8;
+            background: #fbf0f3;
 
-            color: #66822f;
+            color: #84183a;
+            border: 1px solid #ecdce2;
 
             display: flex;
 
             align-items: center;
             justify-content: center;
 
-            font-size: 30px;
+            font-size: 32px;
         }
 
 
         .empty h3 {
             margin: 0 0 8px;
+            font-family: "Plus Jakarta Sans", sans-serif;
+            font-size: 20px;
+            color: #420b1b;
+        }
 
             font-family:
                 "Plus Jakarta Sans",
@@ -604,6 +627,7 @@ function notificationIcon($type)
 
     </style>
 
+    <link rel="stylesheet" href="../assets/css/style.css">
 </head>
 
 
@@ -809,7 +833,7 @@ function notificationIcon($type)
                                 <i class="bi bi-clock"></i>
 
                                 <?= date(
-                                    "d M Y • H:i",
+                                    "d M Y â€¢ H:i",
                                     strtotime(
                                         $notification["created_at"]
                                     )

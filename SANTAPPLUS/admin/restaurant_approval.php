@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 require_once "../config/database.php";
 require_once "../config/auth.php";
@@ -112,6 +112,10 @@ try {
         Approval Restoran | SANTAP+
     </title>
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
     <style>
 
         * {
@@ -121,15 +125,15 @@ try {
         body {
             margin: 0;
 
-            font-family: Arial, sans-serif;
+            font-family: "DM Sans", system-ui, -apple-system, sans-serif;
 
-            background: #f5f7f3;
+            background: #faf4f6;
 
-            color: #222;
+            color: #2a0813;
         }
 
         .navbar {
-            background: #173f35;
+            background: linear-gradient(135deg, #26040d 0%, #420b1b 70%, #540e23 100%);
 
             color: white;
 
@@ -140,58 +144,81 @@ try {
             justify-content: space-between;
 
             align-items: center;
+
+            box-shadow: 0 4px 20px rgba(38, 4, 13, 0.35);
         }
 
         .logo {
             font-size: 24px;
 
-            font-weight: bold;
+            font-weight: 800;
+            font-family: "Plus Jakarta Sans", sans-serif;
+            letter-spacing: -.02em;
         }
 
         .navbar a {
-            color: white;
+            color: rgba(255, 255, 255, 0.85);
 
             text-decoration: none;
 
             margin-left: 20px;
+            font-weight: 600;
+            transition: color .18s;
+        }
+
+        .navbar a:hover {
+            color: #fff;
+            text-decoration: underline;
         }
 
         .container {
             width: 90%;
 
-            max-width: 700px;
+            max-width: 720px;
 
             margin: 40px auto;
         }
 
         .back {
-            display: inline-block;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
 
             margin-bottom: 20px;
 
-            color: #173f35;
+            color: #84183a;
 
             text-decoration: none;
 
-            font-weight: bold;
+            font-weight: 700;
+            transition: color .18s;
+        }
+
+        .back:hover {
+            color: #420b1b;
+            text-decoration: underline;
         }
 
         .card {
             background: white;
 
-            padding: 30px;
+            padding: 36px;
 
-            border-radius: 18px;
+            border-radius: 22px;
+            border: 1.5px solid #ecdce2;
 
             box-shadow:
-                0 10px 30px
-                rgba(0,0,0,.06);
+                0 10px 32px rgba(66, 11, 27, .08);
         }
 
         h1 {
             margin-top: 0;
 
-            color: #173f35;
+            color: #420b1b;
+            font-family: "Plus Jakarta Sans", sans-serif;
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -.02em;
         }
 
         .info {
@@ -199,117 +226,146 @@ try {
         }
 
         .info-row {
-            padding: 15px 0;
+            padding: 16px 0;
 
-            border-bottom: 1px solid #eee;
+            border-bottom: 1px solid #ecdce2;
         }
 
         .info-row span {
             display: block;
 
-            color: #777;
+            color: #6e4d58;
 
             font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            font-weight: 600;
 
             margin-bottom: 5px;
         }
 
         .info-row strong {
-            color: #173f35;
+            color: #2a0813;
+            font-size: 16px;
         }
 
         .status {
             display: inline-block;
 
-            padding: 7px 12px;
+            padding: 6px 14px;
 
-            border-radius: 20px;
+            border-radius: 999px;
 
             font-size: 13px;
+            font-weight: 700;
         }
 
         .pending {
-            background: #fff3cd;
+            background: #fff5e5;
 
-            color: #856404;
+            color: #925702;
+            border: 1px solid rgba(146, 87, 2, .2);
         }
 
         .approved {
-            background: #e6f5e8;
+            background: #eaf7ee;
 
-            color: #236b31;
+            color: #196b34;
+            border: 1px solid rgba(25, 107, 52, .2);
         }
 
         .rejected {
-            background: #fdeaea;
+            background: #fdebee;
 
-            color: #a12c2c;
+            color: #b21e35;
+            border: 1px solid rgba(178, 30, 53, .2);
         }
 
         .message {
-            padding: 13px;
+            padding: 14px 18px;
 
-            border-radius: 10px;
+            border-radius: 12px;
 
             margin-bottom: 20px;
+            font-size: 14.5px;
+            line-height: 1.5;
         }
 
         .success {
-            background: #e6f5e8;
+            background: #eaf7ee;
 
-            color: #236b31;
+            color: #196b34;
+            border: 1px solid rgba(25, 107, 52, .2);
         }
 
         .error {
-            background: #fdeaea;
+            background: #fdebee;
 
-            color: #a12c2c;
+            color: #b21e35;
+            border: 1px solid rgba(178, 30, 53, .2);
         }
 
         .actions {
             display: flex;
 
-            gap: 12px;
+            gap: 14px;
 
-            margin-top: 30px;
+            margin-top: 32px;
         }
 
         .actions button {
             flex: 1;
 
-            padding: 13px;
+            padding: 14px;
 
             border: none;
 
-            border-radius: 10px;
+            border-radius: 999px;
 
             color: white;
 
             font-size: 15px;
 
-            font-weight: bold;
+            font-weight: 700;
+            font-family: inherit;
 
             cursor: pointer;
+            transition: transform .18s ease, box-shadow .18s ease;
         }
 
         .approve {
-            background: #173f35;
+            background: linear-gradient(135deg, #420b1b 0%, #63122c 100%);
+            box-shadow: 0 4px 14px rgba(66, 11, 27, 0.25);
+        }
+
+        .approve:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 22px rgba(66, 11, 27, 0.35);
         }
 
         .reject {
-            background: #b33a3a;
+            background: linear-gradient(135deg, #a11f32 0%, #c42940 100%);
+            box-shadow: 0 4px 14px rgba(161, 31, 50, 0.25);
+        }
+
+        .reject:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 22px rgba(161, 31, 50, 0.35);
         }
 
         .notice {
             margin-top: 25px;
 
-            padding: 15px;
+            padding: 16px 20px;
 
-            background: #f5f7f3;
+            background: #fbf0f3;
 
-            border-radius: 10px;
+            border: 1px solid #ecdce2;
 
-            color: #666;
+            border-radius: 14px;
+
+            color: #6e4d58;
+            font-size: 14.5px;
         }
 
         @media (max-width: 600px) {
@@ -322,6 +378,8 @@ try {
 
     </style>
 
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="../assets/css/style.css">
 </head>
 
 <body>
@@ -353,7 +411,7 @@ try {
         href="dashboard.php"
         class="back"
     >
-        ← Kembali ke Dashboard
+        â† Kembali ke Dashboard
     </a>
 
 
@@ -505,7 +563,7 @@ try {
                         type="submit"
                         class="approve"
                     >
-                        ✓ Setujui Restoran
+                        âœ“ Setujui Restoran
                     </button>
 
                 </form>
@@ -526,7 +584,7 @@ try {
                         type="submit"
                         class="reject"
                     >
-                        ✕ Tolak Restoran
+                        âœ• Tolak Restoran
                     </button>
 
                 </form>

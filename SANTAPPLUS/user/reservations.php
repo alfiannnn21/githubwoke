@@ -14,9 +14,8 @@ $userName = $_SESSION["user"]["name"];
 $message = "";
 $messageType = "";
 
-
 // ==========================================
-// PROSES PEMBATALAN RESERVASI
+// PROSES AKSI (BATAL RESERVASI / RATING)
 // ==========================================
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
@@ -26,17 +25,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $reservationId = (int) ($_POST["reservation_id"] ?? 0);
     $action = $_POST["action"] ?? "";
 
-    if (
-        $action === "cancel_reservation" &&
-        $reservationId > 0
-    ) {
+    if ($action === "cancel_reservation" && $reservationId > 0) {
 
         try {
-
             $pdo->beginTransaction();
 
-
-            // Kunci data reservasi agar tidak diproses bersamaan
             $stmt = $pdo->prepare(
                 "SELECT
                     reservations.*,
@@ -51,171 +44,114 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                  FOR UPDATE"
             );
 
-            $stmt->execute([
-                $reservationId,
-                $userId
-            ]);
-
+            $stmt->execute([$reservationId, $userId]);
             $reservation = $stmt->fetch();
 
-
             if (!$reservation) {
-
-                throw new Exception(
-                    "Reservasi tidak ditemukan."
-                );
-
+                throw new Exception("Reservasi tidak ditemukan.");
             }
 
-
-            // Hanya reservasi aktif yang boleh dibatalkan
             if ($reservation["status"] !== "reserved") {
-
-                throw new Exception(
-                    "Reservasi ini sudah tidak dapat dibatalkan."
-                );
-
+                throw new Exception("Reservasi ini sudah tidak dapat dibatalkan.");
             }
 
-
-            // Jika batas pickup sudah lewat
-            if (
-                strtotime($reservation["pickup_end"])
-                <= time()
-            ) {
-
-                // Ubah menjadi expired
-                $stmt = $pdo->prepare(
-                    "UPDATE reservations
-                     SET status = 'expired'
-                     WHERE id = ?"
-                );
-
-                $stmt->execute([
-                    $reservationId
-                ]);
-
-
-                throw new Exception(
-                    "Waktu pickup sudah berakhir. Reservasi menjadi kedaluwarsa."
-                );
-
+            if (strtotime($reservation["pickup_end"]) <= time()) {
+                $stmt = $pdo->prepare("UPDATE reservations SET status = 'expired' WHERE id = ?");
+                $stmt->execute([$reservationId]);
+                throw new Exception("Waktu pickup sudah berakhir. Reservasi menjadi kedaluwarsa.");
             }
 
+            $stmt = $pdo->prepare("UPDATE foods SET available_quantity = available_quantity + ? WHERE id = ?");
+            $stmt->execute([$reservation["quantity"], $reservation["food_id"]]);
 
-            // Kembalikan stok makanan
+            $stmt = $pdo->prepare("UPDATE reservations SET status = 'cancelled' WHERE id = ?");
+            $stmt->execute([$reservationId]);
+
             $stmt = $pdo->prepare(
-                "UPDATE foods
-                 SET available_quantity =
-                     available_quantity + ?
-                 WHERE id = ?"
+                "INSERT INTO notifications (user_id, type, title, message, link) VALUES (?, ?, ?, ?, ?)"
             );
-
-            $stmt->execute([
-                $reservation["quantity"],
-                $reservation["food_id"]
-            ]);
-
-
-            // Ubah status reservasi
-            $stmt = $pdo->prepare(
-                "UPDATE reservations
-                 SET status = 'cancelled'
-                 WHERE id = ?"
-            );
-
-            $stmt->execute([
-                $reservationId
-            ]);
-
-
-            // Notifikasi
-            $stmt = $pdo->prepare(
-                "INSERT INTO notifications
-                (
-                    user_id,
-                    type,
-                    title,
-                    message,
-                    link
-                )
-                VALUES (?, ?, ?, ?, ?)"
-            );
-
             $stmt->execute([
                 $userId,
                 "reservation_cancelled",
                 "Reservasi Dibatalkan",
-                "Reservasi makanan " .
-                $reservation["food_name"] .
-                " berhasil dibatalkan dan stok telah dikembalikan.",
+                "Reservasi makanan " . $reservation["food_name"] . " berhasil dibatalkan dan stok telah dikembalikan.",
                 "reservations.php"
             ]);
 
-
-            // Activity log
-            $stmt = $pdo->prepare(
-                "INSERT INTO activity_logs
-                (
-                    user_id,
-                    action,
-                    description
-                )
-                VALUES (?, ?, ?)"
-            );
-
+            $stmt = $pdo->prepare("INSERT INTO activity_logs (user_id, action, description) VALUES (?, ?, ?)");
             $stmt->execute([
                 $userId,
                 "cancel_reservation",
-                "Membatalkan reservasi #" .
-                $reservationId .
-                " untuk makanan " .
-                $reservation["food_name"]
+                "Membatalkan reservasi #" . $reservationId . " untuk makanan " . $reservation["food_name"]
             ]);
 
-
             $pdo->commit();
-
-
-            $message =
-                "Reservasi berhasil dibatalkan. Stok makanan telah dikembalikan.";
-
+            $message = "Reservasi berhasil dibatalkan. Stok makanan telah dikembalikan.";
             $messageType = "success";
 
-
         } catch (Exception $e) {
-
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
-
             $message = $e->getMessage();
             $messageType = "error";
-
-        } catch (PDOException $e) {
-
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-
-            $message =
-                "Terjadi kesalahan database.";
-
-            $messageType = "error";
-
         }
+    } elseif ($action === "submit_rating" && $reservationId > 0) {
+        $rating = (int) ($_POST["rating"] ?? 0);
+        $comment = trim($_POST["comment"] ?? "");
 
+        if ($rating < 1 || $rating > 5) {
+            $message = "Silakan pilih rating bintang 1 hingga 5.";
+            $messageType = "error";
+        } else {
+            try {
+                $stmt = $pdo->prepare("
+                    SELECT r.id, r.status, f.restaurant_id, f.name AS food_name, res.name AS restaurant_name
+                    FROM reservations r
+                    INNER JOIN foods f ON r.food_id = f.id
+                    INNER JOIN restaurants res ON f.restaurant_id = res.id
+                    WHERE r.id = ? AND r.user_id = ?
+                    LIMIT 1
+                ");
+                $stmt->execute([$reservationId, $userId]);
+                $resData = $stmt->fetch();
+
+                if (!$resData) {
+                    throw new Exception("Reservasi tidak ditemukan.");
+                }
+
+                if ($resData["status"] !== "picked_up") {
+                    throw new Exception("Rating hanya dapat diberikan setelah pesanan berhasil diambil.");
+                }
+
+                $stmt = $pdo->prepare("
+                    INSERT INTO ratings (user_id, restaurant_id, reservation_id, rating, comment)
+                    VALUES (?, ?, ?, ?, ?)
+                    ON DUPLICATE KEY UPDATE rating = VALUES(rating), comment = VALUES(comment)
+                ");
+                $stmt->execute([
+                    $userId,
+                    $resData["restaurant_id"],
+                    $reservationId,
+                    $rating,
+                    $comment !== "" ? $comment : null
+                ]);
+
+                $message = "Terima kasih! Rating bintang {$rating} untuk {$resData['restaurant_name']} berhasil disimpan.";
+                $messageType = "success";
+            } catch (Exception $e) {
+                $message = $e->getMessage();
+                $messageType = "error";
+            }
+        }
     }
-
 }
-
 
 // ==========================================
 // AMBIL DATA RESERVASI
 // ==========================================
 
 try {
-
     $stmt = $pdo->prepare(
         "SELECT
             reservations.*,
@@ -223,896 +159,377 @@ try {
             foods.image AS food_image,
             foods.pickup_start,
             foods.pickup_end,
+            restaurants.id AS restaurant_id,
             restaurants.name AS restaurant_name,
-            restaurants.address AS restaurant_address
+            restaurants.address AS restaurant_address,
+            restaurants.image AS restaurant_image,
+            restaurants.logo AS restaurant_logo,
+            categories.name AS category_name,
+            ratings.rating AS user_rating,
+            ratings.comment AS user_comment
          FROM reservations
          INNER JOIN foods
             ON reservations.food_id = foods.id
          INNER JOIN restaurants
             ON foods.restaurant_id = restaurants.id
+         LEFT JOIN categories
+            ON foods.category_id = categories.id
+         LEFT JOIN ratings
+            ON ratings.reservation_id = reservations.id
          WHERE reservations.user_id = ?
          ORDER BY reservations.reserved_at DESC"
     );
 
     $stmt->execute([$userId]);
-
     $reservations = $stmt->fetchAll();
 
 } catch (PDOException $e) {
-
-    die("Terjadi kesalahan database.");
-
+    die("Terjadi kesalahan database: " . $e->getMessage());
 }
-
-
-// ==========================================
-// LABEL STATUS
-// ==========================================
 
 function statusLabel($status)
 {
     return match ($status) {
-
         "reserved" => "Menunggu Pickup",
-
-        "picked_up" => "Sudah Diambil",
-
+        "picked_up" => "Sudah Selesai",
         "cancelled" => "Dibatalkan",
-
         "expired" => "Kedaluwarsa",
-
-        default => $status
-
+        default => ucfirst($status)
     };
 }
-
 ?>
-
 <!DOCTYPE html>
 <html lang="id">
-
 <head>
-
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reservasi Saya | SANTAP+</title>
 
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
-    <title>
-        Reservasi Saya | SANTAP+
-    </title>
-
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="../assets/css/style.css">
 
     <style>
-
-        * {
-            box-sizing: border-box;
+        .res-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 28px;
         }
-
-
-        body {
-            margin: 0;
-
-            font-family: Arial, sans-serif;
-
-            background: #f5f7f3;
-
-            color: #222;
-        }
-
-
-        /* NAVBAR */
-
-        .navbar {
-            background: #173f35;
-
-            color: white;
-
-            padding: 18px 6%;
-
+        .res-card {
+            background: #fff;
+            border-radius: var(--r-md);
+            border: 1px solid var(--line);
+            box-shadow: var(--sh-sm);
+            overflow: hidden;
             display: flex;
-
-            justify-content: space-between;
-
+            flex-direction: column;
+            transition: transform 0.25s, box-shadow 0.25s;
+        }
+        .res-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--sh-md);
+        }
+        .res-header {
+            position: relative;
+            aspect-ratio: 16 / 10;
+            overflow: hidden;
+            background: #140209;
+        }
+        .res-status-badge {
+            position: absolute;
+            top: 14px;
+            left: 14px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            font: 800 11.5px/1 var(--font);
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+            backdrop-filter: blur(8px);
+            z-index: 4;
+        }
+        .res-status-reserved {
+            background: var(--warn);
+            color: #fff;
+        }
+        .res-status-picked_up {
+            background: var(--ok);
+            color: #fff;
+        }
+        .res-status-cancelled {
+            background: #6e4d58;
+            color: #fff;
+        }
+        .res-status-expired {
+            background: var(--danger);
+            color: #fff;
+        }
+        .res-body {
+            padding: 22px 24px 26px;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
+        .res-title {
+            font-size: 20px;
+            color: var(--wine-950);
+            margin: 0 0 6px;
+        }
+        .res-resto {
+            display: flex;
             align-items: center;
+            gap: 6px;
+            color: var(--wine-800);
+            font-weight: 700;
+            font-size: 14px;
+            margin-bottom: 12px;
         }
-
-
-        .logo {
-            font-size: 24px;
-
-            font-weight: bold;
+        .res-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            padding: 14px 0;
+            border-block: 1px dashed var(--line);
+            margin-bottom: 18px;
         }
-
-
-        .navbar a {
-            color: white;
-
-            text-decoration: none;
-
-            margin-left: 20px;
+        .res-details small {
+            display: block;
+            font-size: 11px;
+            color: var(--faint);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 4px;
         }
-
-
-        /* CONTAINER */
-
-        .container {
-            width: 90%;
-
-            max-width: 1100px;
-
-            margin: 40px auto;
+        .res-details strong {
+            font-size: 15px;
+            color: var(--wine-950);
         }
-
-
-        /* HEADER */
-
-        .header {
-            margin-bottom: 30px;
+        .res-qr-section {
+            background: var(--wine-50);
+            border: 1.5px solid var(--wine-200);
+            border-radius: 18px;
+            padding: 18px;
+            text-align: center;
+            margin-top: auto;
         }
-
-
-        .header h1 {
-            color: #173f35;
-
+        .res-qr-code {
+            font: 800 22px var(--font-display);
+            color: var(--wine-900);
+            letter-spacing: 0.05em;
+            margin-bottom: 12px;
+            background: #fff;
+            padding: 6px 14px;
+            border-radius: 8px;
+            display: inline-block;
+            border: 1px dashed var(--wine-600);
+        }
+        .res-qr-img {
+            background: #fff;
+            padding: 10px;
+            border-radius: 14px;
+            display: inline-block;
+            box-shadow: 0 4px 14px rgba(66, 11, 27, 0.06);
             margin-bottom: 8px;
         }
-
-
-        .header p {
-            color: #666;
-        }
-
-
-        /* MESSAGE */
-
-        .message {
-            padding: 15px 18px;
-
-            border-radius: 12px;
-
-            margin-bottom: 25px;
-
-            font-weight: bold;
-        }
-
-
-        .message.success {
-            background: #e6f5e8;
-
-            color: #236b31;
-        }
-
-
-        .message.error {
-            background: #fdeaea;
-
-            color: #a12c2c;
-        }
-
-
-        /* LIST */
-
-        .reservation-list {
-            display: grid;
-
-            gap: 20px;
-        }
-
-
-        /* CARD */
-
-        .reservation-card {
-            background: white;
-
-            border-radius: 18px;
-
-            padding: 24px;
-
-            box-shadow:
-                0 8px 25px
-                rgba(0,0,0,.06);
-        }
-
-
-        .reservation-top {
-            display: flex;
-
-            justify-content: space-between;
-
-            gap: 20px;
-
-            margin-bottom: 20px;
-        }
-
-
-        .reservation-top h2 {
-            margin: 0 0 7px;
-
-            color: #173f35;
-        }
-
-
-        .restaurant {
-            color: #777;
-
-            font-size: 14px;
-        }
-
-
-        /* STATUS */
-
-        .status {
-            height: fit-content;
-
-            padding: 7px 12px;
-
-            border-radius: 20px;
-
-            background: #fff3cd;
-
-            color: #856404;
-
-            font-size: 13px;
-
-            white-space: nowrap;
-        }
-
-
-        .status.picked_up {
-            background: #e6f5e8;
-
-            color: #236b31;
-        }
-
-
-        .status.cancelled,
-        .status.expired {
-            background: #fdeaea;
-
-            color: #a12c2c;
-        }
-
-
-        /* DETAILS */
-
-        .details {
-            display: grid;
-
-            grid-template-columns:
-                repeat(2, 1fr);
-
-            gap: 15px;
-
-            margin-bottom: 20px;
-        }
-
-
-        .detail-box {
-            background: #f7f8f5;
-
-            padding: 15px;
-
-            border-radius: 12px;
-        }
-
-
-        .detail-box small {
+        .res-qr-img img {
             display: block;
-
-            color: #777;
-
-            margin-bottom: 5px;
+            border-radius: 6px;
         }
-
-
-        .detail-box strong {
-            color: #173f35;
-        }
-
-
-        /* ADDRESS */
-
-        .address {
-            color: #555;
-
-            line-height: 1.6;
-
-            margin-bottom: 15px;
-        }
-
-
-        /* PICKUP */
-
-        .pickup-code {
-            background: #173f35;
-
-            color: white;
-
-            padding: 22px;
-
-            border-radius: 14px;
-
-            text-align: center;
-
-            margin-top: 10px;
-        }
-
-
-        .pickup-code small {
-            display: block;
-
-            opacity: .8;
-
-            margin-bottom: 7px;
-        }
-
-
-        .pickup-code strong {
-            display: block;
-
-            font-size: 24px;
-
-            letter-spacing: 3px;
-        }
-
-
-        .qr-box {
-            margin-top: 18px;
-        }
-
-
-        .qr-box img {
-            background: white;
-
-            padding: 10px;
-
-            border-radius: 10px;
-
-            width: 180px;
-
-            height: 180px;
-        }
-
-
-        .qr-note {
-            margin: 12px 0 0;
-
-            font-size: 13px;
-
-            opacity: .85;
-        }
-
-
-        /* ACTION */
-
-        .reservation-actions {
-            margin-top: 18px;
-
-            padding-top: 18px;
-
-            border-top: 1px solid #eee;
-        }
-
-
-        .cancel-form {
-            margin: 0;
-        }
-
-
-        .cancel-button {
-            border: none;
-
-            padding: 11px 16px;
-
-            background: #b93636;
-
-            color: white;
-
-            border-radius: 9px;
-
-            font-weight: bold;
-
+        .cancel-btn {
+            background: #fff;
+            border: 1.5px solid var(--danger-line);
+            color: var(--danger);
+            padding: 10px 18px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 13.5px;
             cursor: pointer;
-
-            font-size: 14px;
+            width: 100%;
+            margin-top: 14px;
+            transition: all 0.2s;
         }
-
-
-        .cancel-button:hover {
-            background: #992c2c;
+        .cancel-btn:hover {
+            background: var(--danger);
+            color: #fff;
         }
-
-
-        .cancel-note {
-            margin: 8px 0 0;
-
-            font-size: 12px;
-
-            color: #888;
-        }
-
-
-        /* EMPTY */
-
-        .empty {
-            background: white;
-
-            padding: 50px 20px;
-
-            border-radius: 18px;
-
-            text-align: center;
-
-            color: #777;
-        }
-
-
-        .empty h3 {
-            color: #173f35;
-        }
-
-
-        /* BUTTON */
-
-        .button {
-            display: inline-block;
-
-            margin-top: 10px;
-
-            padding: 11px 16px;
-
-            background: #173f35;
-
-            color: white;
-
-            text-decoration: none;
-
-            border-radius: 9px;
-
-            font-weight: bold;
-        }
-
-
-        /* MOBILE */
-
-        @media (max-width: 650px) {
-
-            .navbar {
-                flex-direction: column;
-
-                gap: 12px;
-            }
-
-
-            .navbar a {
-                margin-left: 10px;
-
-                margin-right: 10px;
-            }
-
-
-            .reservation-top {
-                flex-direction: column;
-            }
-
-
-            .details {
-                grid-template-columns: 1fr;
-            }
-
-
-            .pickup-code strong {
-                font-size: 20px;
-
-                letter-spacing: 2px;
-            }
-
-        }
-
     </style>
-
 </head>
-
-
 <body>
 
-
-<nav class="navbar">
-
-    <div class="logo">
-        SANTAP+
-    </div>
-
-
-    <div>
-
-        <a href="dashboard.php">
-            Dashboard
+<header class="site-header">
+    <div class="container nav-wrap">
+        <a href="../index.php" class="brand">
+            <img src="<?= e(getBrandLogo()); ?>" alt="SANTAP+ Logo" class="brand-img" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'">
+            <span class="brand-mark" style="display:none;">S+</span>
+            <span>SANTAP<span class="brand-plus">+</span></span>
         </a>
-
-
-        <a href="../auth/logout.php">
-            Logout
-        </a>
-
+        <button class="menu-toggle" id="menuToggle" aria-label="Menu">☰</button>
+        <nav class="main-nav" id="mainNav">
+            <a href="dashboard.php"><i class="bi bi-speedometer2"></i> Dashboard</a>
+            <a href="reservations.php" class="filter-chip active"><i class="bi bi-ticket-perforated"></i> Reservasi Saya</a>
+            <a href="notifications.php"><i class="bi bi-bell"></i> Notifikasi</a>
+            <a href="../index.php#makanan"><i class="bi bi-search"></i> Jelajah Makanan</a>
+            <a href="../auth/logout.php" class="nav-login"><i class="bi bi-box-arrow-right"></i> Logout</a>
+        </nav>
     </div>
+</header>
 
-</nav>
+<main class="container" style="padding-top: 36px; padding-bottom: 80px;">
 
-
-
-<main class="container">
-
-
-    <section class="header">
-
-        <h1>
-            Reservasi Saya
-        </h1>
-
-
-        <p>
-            Halo, <?= e($userName); ?>.
-            Berikut daftar makanan yang pernah
-            kamu reservasi.
-        </p>
-
-    </section>
-
-
-
-    <!-- MESSAGE -->
+    <div class="section-heading">
+        <span class="eyebrow"><i class="bi bi-qr-code-scan"></i> TIKET PICKUP &amp; RATING</span>
+        <h2>Reservasi Makanan Saya</h2>
+        <p>Tunjukkan kode pickup untuk mengambil makanan surplus. Berikan rating bintang 1 hingga 5 setelah makanan berhasil diselamatkan!</p>
+    </div>
 
     <?php if ($message !== ""): ?>
-
-        <div
-            class="message
-            <?= e($messageType); ?>"
-        >
-
+        <div class="alert <?= $messageType === 'success' ? 'badge-ok' : 'badge-danger' ?>" style="padding: 14px 18px; border-radius: 14px; margin-bottom: 24px; display:flex; gap:10px; align-items:center;">
+            <i class="bi bi-info-circle-fill"></i>
             <?= e($message); ?>
-
         </div>
-
     <?php endif; ?>
-
-
 
     <?php if (count($reservations) > 0): ?>
-
-
-        <div class="reservation-list">
-
-
+        <div class="res-grid">
             <?php foreach ($reservations as $reservation): ?>
-
-
-                <article class="reservation-card">
-
-
-                    <!-- JUDUL -->
-
-                    <div class="reservation-top">
-
-
-                        <div>
-
-                            <h2>
-                                <?= e(
-                                    $reservation["food_name"]
-                                ); ?>
-                            </h2>
-
-
-                            <div class="restaurant">
-
-                                <?= e(
-                                    $reservation["restaurant_name"]
-                                ); ?>
-
-                            </div>
-
-                        </div>
-
-
-
-                        <span
-                            class="status
-                            <?= e(
-                                $reservation["status"]
-                            ); ?>"
-                        >
-
-                            <?= e(
-                                statusLabel(
-                                    $reservation["status"]
-                                )
-                            ); ?>
-
+                <?php
+                    $resImg = getFoodImage($reservation["category_name"] ?? '', $reservation["food_name"] ?? '', $reservation["food_image"] ?? null);
+                    $building = getRestaurantBuilding($reservation["restaurant_image"] ?? null);
+                    $logo = getRestaurantLogo($reservation["restaurant_logo"] ?? null, $reservation["restaurant_name"] ?? "Resto");
+                ?>
+                <article class="res-card">
+                    <!-- Blend Gradasi Bangunan + Makanan Genered + Logo Restoran -->
+                    <div class="res-header food-blend">
+                        <img class="blend-building" src="<?= e($building); ?>" alt="Bangunan <?= e($reservation["restaurant_name"]); ?>" loading="lazy">
+                        <img class="blend-food" src="<?= e($resImg); ?>" alt="<?= e($reservation["food_name"]); ?>" loading="lazy">
+                        <img class="blend-logo" src="<?= e($logo); ?>" alt="Logo restoran">
+                        <span class="res-status-badge res-status-<?= e($reservation["status"]); ?>">
+                            <?= statusLabel($reservation["status"]); ?>
                         </span>
-
-
                     </div>
 
-
-
-                    <!-- DETAIL -->
-
-                    <div class="details">
-
-
-                        <div class="detail-box">
-
-                            <small>
-                                Jumlah
-                            </small>
-
-
-                            <strong>
-
-                                <?= e(
-                                    $reservation["quantity"]
-                                ); ?>
-
-                                porsi
-
-                            </strong>
-
+                    <div class="res-body">
+                        <h3 class="res-title"><?= e($reservation["food_name"]); ?></h3>
+                        <div class="res-resto">
+                            <i class="bi bi-shop"></i> <?= e($reservation["restaurant_name"]); ?>
                         </div>
+                        <p style="font-size: 13.5px; color: var(--muted); margin-bottom: 12px;">
+                            <i class="bi bi-geo-alt"></i> <?= e($reservation["restaurant_address"]); ?>
+                        </p>
 
-
-
-                        <div class="detail-box">
-
-                            <small>
-                                Total
-                            </small>
-
-
-                            <strong>
-
-                                <?php if (
-                                    $reservation["total_price"] == 0
-                                ): ?>
-
-                                    GRATIS
-
-                                <?php else: ?>
-
-                                    Rp
-                                    <?= number_format(
-                                        $reservation["total_price"],
-                                        0,
-                                        ",",
-                                        "."
-                                    ); ?>
-
-                                <?php endif; ?>
-
-                            </strong>
-
-                        </div>
-
-
-
-                        <div class="detail-box">
-
-                            <small>
-                                Mulai Pickup
-                            </small>
-
-
-                            <strong>
-
-                                <?= date(
-                                    "d M Y, H:i",
-                                    strtotime(
-                                        $reservation["pickup_start"]
-                                    )
-                                ); ?>
-
-                            </strong>
-
-                        </div>
-
-
-
-                        <div class="detail-box">
-
-                            <small>
-                                Batas Pickup
-                            </small>
-
-
-                            <strong>
-
-                                <?= date(
-                                    "d M Y, H:i",
-                                    strtotime(
-                                        $reservation["pickup_end"]
-                                    )
-                                ); ?>
-
-                            </strong>
-
-                        </div>
-
-
-                    </div>
-
-
-
-                    <!-- ALAMAT -->
-
-                    <div class="address">
-
-                        📍
-
-                        <?= e(
-                            $reservation["restaurant_address"]
-                        ); ?>
-
-                    </div>
-
-
-
-                    <!-- QR PICKUP -->
-
-                    <?php if (
-                        $reservation["status"] === "reserved"
-                    ): ?>
-
-
-                        <div class="pickup-code">
-
-
-                            <small>
-                                KODE PICKUP
-                            </small>
-
-
-                            <strong>
-
-                                <?= e(
-                                    $reservation["pickup_code"]
-                                ); ?>
-
-                            </strong>
-
-
-
-                            <div class="qr-box">
-
-
-                                <img
-                                    src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=<?= urlencode(
-                                        $reservation["pickup_code"]
-                                    ); ?>"
-                                    alt="QR Pickup"
-                                    width="180"
-                                    height="180"
-                                >
-
-
+                        <div class="res-details">
+                            <div>
+                                <small>Jumlah</small>
+                                <strong><?= e($reservation["quantity"]); ?> Porsi</strong>
                             </div>
-
-
-
-                            <p class="qr-note">
-
-                                Tunjukkan QR ini saat
-                                mengambil makanan di restoran.
-
-                            </p>
-
-
+                            <div>
+                                <small>Total Biaya</small>
+                                <strong>
+                                    <?= (float)$reservation["total_price"] <= 0 ? 'GRATIS' : 'Rp ' . number_format($reservation["total_price"], 0, ',', '.'); ?>
+                                </strong>
+                            </div>
+                            <div style="grid-column: 1 / -1;">
+                                <small>Batas Waktu Pickup</small>
+                                <strong style="color: var(--wine-700);">
+                                    <i class="bi bi-clock-history"></i> <?= date("d M Y, H:i", strtotime($reservation["pickup_end"])); ?> WIB
+                                </strong>
+                            </div>
                         </div>
 
+                        <?php if ($reservation["status"] === "reserved"): ?>
+                            <div class="res-qr-section">
+                                <small style="display:block; font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); margin-bottom:4px;">KODE VERIFIKASI PICKUP</small>
+                                <div class="res-qr-code"><?= e($reservation["pickup_code"]); ?></div>
 
+                                <div class="res-qr-img">
+                                    <img
+                                        src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=<?= urlencode($reservation["pickup_code"]); ?>"
+                                        alt="QR Pickup"
+                                        width="160"
+                                        height="160"
+                                    >
+                                </div>
+                                <p style="font-size: 12px; color: var(--muted); margin: 0;">Scan QR ini di kasir saat mengambil makanan</p>
 
-                        <!-- BATALKAN -->
+                                <form method="POST" onsubmit="return confirm('Yakin ingin membatalkan reservasi ini? Stok makanan akan dikembalikan.');">
+                                    <?= csrfField(); ?>
+                                    <input type="hidden" name="action" value="cancel_reservation">
+                                    <input type="hidden" name="reservation_id" value="<?= e($reservation["id"]); ?>">
+                                    <button type="submit" class="cancel-btn">
+                                        <i class="bi bi-x-circle"></i> Batalkan Reservasi
+                                    </button>
+                                </form>
+                            </div>
+                        <?php elseif ($reservation["status"] === "picked_up"): ?>
+                            <!-- FORM ATAU TAMPILAN RATING BINTANG 1 - 5 -->
+                            <?php if (!empty($reservation["user_rating"])): ?>
+                                <div class="rating-pill-rated">
+                                    <i class="bi bi-check2-circle" style="color:var(--ok); font-size:16px;"></i>
+                                    <span>Sudah Dinilai:</span>
+                                    <span style="color:#f59e0b;">
+                                        <?php for ($s = 1; $s <= 5; $s++): ?>
+                                            <i class="bi bi-star<?= $s <= $reservation["user_rating"] ? '-fill' : '' ?>"></i>
+                                        <?php endfor; ?>
+                                    </span>
+                                    <span>(<?= e($reservation["user_rating"]); ?>/5)</span>
+                                </div>
+                                <?php if (!empty($reservation["user_comment"])): ?>
+                                    <p style="font-size: 13px; color: var(--muted); margin: 8px 0 0; font-style: italic;">
+                                        "<?= e($reservation["user_comment"]); ?>"
+                                    </p>
+                                <?php endif; ?>
+                            <?php else: ?>
+                                <div class="rating-form-card">
+                                    <h4><i class="bi bi-star-half" style="color:#f59e0b;"></i> Beri Rating Makanan</h4>
+                                    <p>Bagikan pengalaman Anda mengambil makanan di restoran ini.</p>
+                                    <form method="POST">
+                                        <?= csrfField(); ?>
+                                        <input type="hidden" name="action" value="submit_rating">
+                                        <input type="hidden" name="reservation_id" value="<?= e($reservation["id"]); ?>">
 
-                        <div class="reservation-actions">
+                                        <div class="interactive-stars">
+                                            <?php for ($r = 5; $r >= 1; $r--): ?>
+                                                <input type="radio" id="star_<?= e($reservation["id"]) ?>_<?= $r ?>" name="rating" value="<?= $r ?>" required>
+                                                <label for="star_<?= e($reservation["id"]) ?>_<?= $r ?>" title="<?= $r ?> Bintang">
+                                                    <i class="bi bi-star-fill"></i>
+                                                </label>
+                                            <?php endfor; ?>
+                                        </div>
 
-                            <form
-                                method="POST"
-                                class="cancel-form"
-                                onsubmit="return confirm(
-                                    'Yakin ingin membatalkan reservasi ini? Stok makanan akan dikembalikan.'
-                                );"
-                            >
+                                        <textarea name="comment" placeholder="Tulis ulasan singkat (opsional)..."></textarea>
 
-                                <?= csrfField(); ?>
-
-
-                                <input
-                                    type="hidden"
-                                    name="action"
-                                    value="cancel_reservation"
-                                >
-
-
-                                <input
-                                    type="hidden"
-                                    name="reservation_id"
-                                    value="<?= e(
-                                        $reservation["id"]
-                                    ); ?>"
-                                >
-
-
-                                <button
-                                    type="submit"
-                                    class="cancel-button"
-                                >
-
-                                    Batalkan Reservasi
-
-                                </button>
-
-
-                            </form>
-
-
-                            <p class="cancel-note">
-
-                                Pembatalan hanya dapat dilakukan
-                                selama reservasi masih aktif.
-
-                            </p>
-
-                        </div>
-
-
-                    <?php endif; ?>
-
-
+                                        <button type="submit" class="btn btn-primary" style="width:100%; padding:10px 16px; font-size:13.5px;">
+                                            <i class="bi bi-send-fill"></i> Kirim Rating Bintang
+                                        </button>
+                                    </form>
+                                </div>
+                            <?php endif; ?>
+                        <?php endif; ?>
+                    </div>
                 </article>
-
-
             <?php endforeach; ?>
-
-
         </div>
-
-
     <?php else: ?>
-
-
-        <div class="empty">
-
-
-            <h3>
-                Belum ada reservasi
-            </h3>
-
-
-            <p>
-                Yuk cari makanan surplus
-                yang tersedia.
-            </p>
-
-
-            <a
-                href="dashboard.php"
-                class="button"
-            >
-                Cari Makanan
+        <div class="empty-food">
+            <div class="empty-icon"><i class="bi bi-ticket-detailed"></i></div>
+            <h3>Belum Ada Riwayat Reservasi</h3>
+            <p>Anda belum pernah melakukan pemesanan atau reservasi makanan surplus.</p>
+            <a href="dashboard.php" class="btn btn-primary" style="margin-top: 16px;">
+                <i class="bi bi-search"></i> Cari Makanan Sekarang
             </a>
-
-
         </div>
-
-
     <?php endif; ?>
-
 
 </main>
 
+<footer class="footer">
+    <div class="container footer-bottom">
+        &copy; <?= date("Y"); ?> SANTAP+ — Platform Food Rescue Berkelanjutan.
+    </div>
+</footer>
 
+<script src="../assets/js/app.js"></script>
 </body>
-
 </html>

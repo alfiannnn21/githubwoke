@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 date_default_timezone_set("Asia/Jakarta");
 
@@ -6,7 +6,7 @@ require_once "../config/database.php";
 require_once "../config/auth.php";
 require_once "../config/csrf.php";
 
-roleRequired("restaurant");
+$restaurant = requireApprovedRestaurant($pdo);
 
 $userId = $_SESSION["user"]["id"];
 
@@ -56,41 +56,6 @@ if (
 
 
 try {
-
-    // =========================
-    // AMBIL RESTORAN
-    // =========================
-
-    $stmt = $pdo->prepare(
-        "SELECT *
-         FROM restaurants
-         WHERE user_id = ?
-         LIMIT 1"
-    );
-
-    $stmt->execute([
-        $userId
-    ]);
-
-    $restaurant = $stmt->fetch();
-
-    if (!$restaurant) {
-
-        die(
-            "Data restoran tidak ditemukan."
-        );
-
-    }
-
-
-    if ($restaurant["status"] !== "approved") {
-
-        die(
-            "Restoran belum disetujui oleh admin."
-        );
-
-    }
-
 
     // =========================
     // TRANSACTION

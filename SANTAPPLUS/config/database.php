@@ -25,6 +25,9 @@ try {
         PDO::FETCH_ASSOC
     );
 
+    require_once __DIR__ . "/helpers.php";
+    migrateSantapSchema($pdo);
+
 } catch (PDOException $e) {
 
     die("Database gagal terhubung: " . $e->getMessage());
