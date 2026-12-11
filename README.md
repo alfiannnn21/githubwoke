@@ -6,7 +6,7 @@ Project source code and scripts are available at <https://github.com/alfiannnn21
 
 ## PHP/MySQL projects
 
-- [`SANTAPPLUS/`](SANTAPPLUS/): the project from the uploaded `SANTAPPLUS.zip`.
+- [`SANTAPPLUS/`](SANTAPPLUS/): the latest PHP project from `SANTAPPLUS12.zip`.
 - [`SANTAPPLUS-60/`](SANTAPPLUS-60/): the separate project from folder `60`.
 
 The SQL dump and local editor settings from folder `60` are not included. The SQL dump contains account email data.

@@ -305,52 +305,12 @@ $restaurant = $stmt->fetch();
 
 ?>
 
-<!DOCTYPE html>
-<html lang="id">
-
-<head>
-
-    <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
-    <title>
-        Profil Restoran | SANTAP+
-    </title>
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="../assets/css/style.css">
-
-</head>
-
-
-<body class="app-page">
-
-
-<nav>
-
-    <strong>SANTAP+ Restoran</strong>
-
-    <a href="dashboard.php">Dashboard</a>
-
-    <a href="pickup_verify.php">Verifikasi Pickup</a>
-
-    <a href="pickup_history.php">Riwayat Pickup</a>
-
-    <a href="profile.php" class="active">Profil</a>
-
-    <a href="../auth/logout.php">Logout</a>
-
-</nav>
-
-
-<main>
+<?php
+$base = "../";
+$pageTitle = "Profil Restoran";
+include "../partials/header.php";
+?>
+<main class="container">
 
     <h1>
         Profil Restoran
@@ -593,7 +553,4 @@ $restaurant = $stmt->fetch();
 
 </main>
 
-
-</body>
-
-</html>
+<?php include "../partials/footer.php"; ?>

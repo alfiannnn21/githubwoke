@@ -107,203 +107,41 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 }
 
+$base = "../";
+$pageTitle = "Daftar";
+include "../partials/header.php";
 ?>
 
-<!DOCTYPE html>
-<html lang="id">
-
-<head>
-
-    <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
-    <title>Daftar | SANTAP+</title>
-
-    <style>
-
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            background: #f5f7f3;
-            font-family: Arial, sans-serif;
-        }
-
-        .container {
-            width: 100%;
-            max-width: 450px;
-            padding: 25px;
-        }
-
-        .card {
-            background: white;
-            padding: 35px;
-            border-radius: 18px;
-            box-shadow: 0 10px 35px rgba(0,0,0,.08);
-        }
-
-        h1 {
-            margin-top: 0;
-            color: #173f35;
-        }
-
-        p {
-            color: #666;
-        }
-
-        label {
-            display: block;
-            margin-top: 18px;
-            margin-bottom: 7px;
-            font-weight: bold;
-        }
-
-        input,
-        select {
-            width: 100%;
-            padding: 13px;
-            border: 1px solid #ddd;
-            border-radius: 10px;
-            font-size: 15px;
-        }
-
-        button {
-            width: 100%;
-            margin-top: 25px;
-            padding: 14px;
-            border: none;
-            border-radius: 10px;
-            background: #173f35;
-            color: white;
-            font-size: 16px;
-            font-weight: bold;
-            cursor: pointer;
-        }
-
-        .message {
-            padding: 12px;
-            border-radius: 10px;
-            margin-bottom: 15px;
-        }
-
-        .success {
-            background: #e6f5e8;
-            color: #236b31;
-        }
-
-        .error {
-            background: #fdeaea;
-            color: #a12c2c;
-        }
-
-        .login {
-            text-align: center;
-            margin-top: 20px;
-        }
-
-        a {
-            color: #173f35;
-            font-weight: bold;
-            text-decoration: none;
-        }
-
-    </style>
-
-</head>
-
-<body>
-
-<div class="container">
-
+<main class="auth">
     <div class="card">
-
-        <h1>Daftar SANTAP+</h1>
-
-        <p>
-            Buat akun untuk mulai menggunakan SANTAP+.
-        </p>
+        <h1>Buat akun</h1>
+        <p class="muted">Daftar untuk mulai menyelamatkan makanan.</p>
 
         <?php if ($message !== ""): ?>
-
-            <div class="message <?= $messageType ?>">
-                <?= e($message) ?>
-            </div>
-
+            <div class="alert <?= e($messageType) ?>"><?= e($message) ?></div>
         <?php endif; ?>
 
         <form method="POST">
+            <label for="name">Nama</label>
+            <input id="name" type="text" name="name" required>
 
-            <label>Nama</label>
+            <label for="email">Email</label>
+            <input id="email" type="email" name="email" placeholder="nama@email.com" required>
 
-            <input
-                type="text"
-                name="name"
-                placeholder="Masukkan nama"
-                required
-            >
+            <label for="password">Password</label>
+            <input id="password" type="password" name="password" placeholder="Minimal 6 karakter" required>
 
-            <label>Email</label>
-
-            <input
-                type="email"
-                name="email"
-                placeholder="nama@email.com"
-                required
-            >
-
-            <label>Password</label>
-
-            <input
-                type="password"
-                name="password"
-                placeholder="Minimal 6 karakter"
-                required
-            >
-
-            <label>Daftar sebagai</label>
-
-            <select name="role" required>
-
-                <option value="user">
-                    User
-                </option>
-
-                <option value="restaurant">
-                    Restaurant
-                </option>
-
+            <label for="role">Daftar sebagai</label>
+            <select id="role" name="role" required>
+                <option value="user">Pengguna</option>
+                <option value="restaurant">Restoran</option>
             </select>
 
-            <button type="submit">
-                Daftar
-            </button>
-
+            <button type="submit">Daftar</button>
         </form>
 
-        <div class="login">
-
-            Sudah punya akun?
-
-            <a href="login.php">
-                Login
-            </a>
-
-        </div>
-
+        <p style="margin:20px 0 0" class="muted">Sudah punya akun? <a href="login.php">Masuk</a></p>
     </div>
+</main>
 
-</div>
-
-</body>
-
-</html>
+<?php include "../partials/footer.php"; ?>

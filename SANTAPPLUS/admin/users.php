@@ -405,60 +405,12 @@ function roleLabel($role)
 
 ?>
 
-<!DOCTYPE html>
-<html lang="id">
-
-<head>
-
-    <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
-    <title>
-        User Management | SANTAP+
-    </title>
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="../assets/css/style.css">
-
-</head>
-
-
-<body class="app-page">
-
-
-<nav>
-
-    <strong>SANTAP+ Admin</strong>
-
-    <a href="dashboard.php">Dashboard</a>
-
-    <a href="restaurant_approval.php">Persetujuan Restoran</a>
-
-    <a href="restaurants.php">Restoran</a>
-
-    <a href="foods.php">Makanan</a>
-
-    <a href="reservations.php">Reservasi</a>
-
-    <a href="users.php" class="active">Users</a>
-
-    <a href="statistics.php">Statistik</a>
-
-    <a href="activity_logs.php">Log Aktivitas</a>
-
-    <a href="../auth/logout.php">Logout</a>
-
-</nav>
-
-
-<main>
+<?php
+$base = "../";
+$pageTitle = "User Management";
+include "../partials/header.php";
+?>
+<main class="container">
 
     <h1>
         User Management
@@ -982,7 +934,4 @@ function roleLabel($role)
 
 </main>
 
-
-</body>
-
-</html>
+<?php include "../partials/footer.php"; ?>

@@ -107,226 +107,34 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 }
 
+$base = "../";
+$pageTitle = "Masuk";
+include "../partials/header.php";
 ?>
 
-<!DOCTYPE html>
-<html lang="id">
-
-<head>
-
-    <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
-    <title>Login | SANTAP+</title>
-
-    <style>
-
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-
-            min-height: 100vh;
-
-            display: flex;
-
-            justify-content: center;
-
-            align-items: center;
-
-            background: #f5f7f3;
-
-            font-family: Arial, sans-serif;
-        }
-
-        .container {
-            width: 100%;
-
-            max-width: 450px;
-
-            padding: 25px;
-        }
-
-        .card {
-            background: white;
-
-            padding: 35px;
-
-            border-radius: 18px;
-
-            box-shadow:
-                0 10px 35px
-                rgba(0,0,0,.08);
-        }
-
-        h1 {
-            margin-top: 0;
-
-            color: #173f35;
-        }
-
-        p {
-            color: #666;
-        }
-
-        label {
-            display: block;
-
-            margin-top: 18px;
-
-            margin-bottom: 7px;
-
-            font-weight: bold;
-        }
-
-        input {
-            width: 100%;
-
-            padding: 13px;
-
-            border: 1px solid #ddd;
-
-            border-radius: 10px;
-
-            font-size: 15px;
-        }
-
-        button {
-            width: 100%;
-
-            margin-top: 25px;
-
-            padding: 14px;
-
-            border: none;
-
-            border-radius: 10px;
-
-            background: #173f35;
-
-            color: white;
-
-            font-size: 16px;
-
-            font-weight: bold;
-
-            cursor: pointer;
-        }
-
-        .message {
-            padding: 12px;
-
-            border-radius: 10px;
-
-            margin-bottom: 15px;
-        }
-
-        .error {
-            background: #fdeaea;
-
-            color: #a12c2c;
-        }
-
-        .register {
-            text-align: center;
-
-            margin-top: 20px;
-        }
-
-        a {
-            color: #173f35;
-
-            font-weight: bold;
-
-            text-decoration: none;
-        }
-
-    </style>
-
-</head>
-
-<body>
-
-<div class="container">
-
+<main class="auth">
     <div class="card">
-
-        <h1>
-            Login SANTAP+
-        </h1>
-
-        <p>
-            Masuk untuk melanjutkan ke akun kamu.
-        </p>
-
+        <h1>Masuk</h1>
+        <p class="muted">Masuk untuk melanjutkan ke akun kamu.</p>
 
         <?php if ($message !== ""): ?>
-
-            <div class="message <?= e($messageType); ?>">
-
-                <?= e($message); ?>
-
-            </div>
-
+            <div class="alert <?= e($messageType) ?>"><?= e($message) ?></div>
         <?php endif; ?>
 
-
         <form method="POST">
+            <?= csrfField() ?>
 
-            <?= csrfField(); ?>
+            <label for="email">Email</label>
+            <input id="email" type="email" name="email" placeholder="nama@email.com" required>
 
+            <label for="password">Password</label>
+            <input id="password" type="password" name="password" required>
 
-            <label>
-                Email
-            </label>
-
-            <input
-                type="email"
-                name="email"
-                placeholder="nama@email.com"
-                required
-            >
-
-
-            <label>
-                Password
-            </label>
-
-            <input
-                type="password"
-                name="password"
-                placeholder="Masukkan password"
-                required
-            >
-
-
-            <button type="submit">
-                Login
-            </button>
-
+            <button type="submit">Masuk</button>
         </form>
 
-
-        <div class="register">
-
-            Belum punya akun?
-
-            <a href="register.php">
-                Daftar
-            </a>
-
-        </div>
-
+        <p style="margin:20px 0 0" class="muted">Belum punya akun? <a href="register.php">Daftar</a></p>
     </div>
+</main>
 
-</div>
-
-</body>
-
-</html>
+<?php include "../partials/footer.php"; ?>
